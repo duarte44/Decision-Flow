@@ -29,5 +29,9 @@ public class SolicitacaoController {
         return solicitacaoService.listarSolicitacoes();
     }
 
+    @GetMapping("/{id}")
+    public ResultadoResponseDTO buscaPorId(@PathVariable Long id){
+        return solicitacaoService.buscarPorId(id);
+    }
 
 }

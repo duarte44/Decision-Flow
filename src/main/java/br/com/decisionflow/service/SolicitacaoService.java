@@ -4,12 +4,14 @@ import br.com.decisionflow.dominio.ResultadoAnalise;
 import br.com.decisionflow.dominio.SolicitacaoCredito;
 import br.com.decisionflow.dto.ResultadoResponseDTO;
 import br.com.decisionflow.dto.SolicitacaoRequestDTO;
+import br.com.decisionflow.exception.SolicitacaoNaoEncontradaException;
 import br.com.decisionflow.repository.ResultadoRepository;
 import br.com.decisionflow.repository.SolicitacaoRepository;
 import jakarta.transaction.Transactional;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.Optional;
 
 @Service
 public class SolicitacaoService {
@@ -39,6 +41,13 @@ public class SolicitacaoService {
 
     public List<ResultadoResponseDTO> listarSolicitacoes() {
         return converteParaListaDTO(resultadoRepository.findAll());
+    }
+
+    public ResultadoResponseDTO buscarPorId(Long id) {
+        return resultadoRepository.buscaPorId(id)
+                .map(this::converteParaDTO)
+                .orElseThrow(() -> new SolicitacaoNaoEncontradaException("Solicitação não encontrada"));
+
     }
 
     private SolicitacaoCredito converteDeDTO(SolicitacaoRequestDTO solicitacaoRequestDTO){
