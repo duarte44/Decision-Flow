@@ -1,32 +1,31 @@
 package br.com.decisionflow.dominio;
 
+import jakarta.persistence.*;
+
 import java.math.BigDecimal;
 
+@Entity
+@Table(name = "solicitacoes_credito")
 public class SolicitacaoCredito {
 
-    private String id;
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
     private BigDecimal rendaMensal;
     private BigDecimal valorSolicitado;
     private int prazoMeses;
 
-    public SolicitacaoCredito(String id, BigDecimal rendaMensal, BigDecimal valorSolicitado, int prazoMeses){
+    public SolicitacaoCredito() {
+    }
 
-        if((id == null || id.isBlank()) || (rendaMensal == null || rendaMensal.compareTo(BigDecimal.ZERO) <= 0)
-                || (valorSolicitado == null || valorSolicitado.compareTo(BigDecimal.ZERO) <= 0)
-                || prazoMeses <= 0){
-
-            throw new IllegalArgumentException("Campos vieram com valores errados");
-
-        }
-
-        this.id = id;
+    public SolicitacaoCredito(BigDecimal rendaMensal, BigDecimal valorSolicitado, int prazoMeses){
         this.rendaMensal = rendaMensal;
         this.valorSolicitado = valorSolicitado;
         this.prazoMeses = prazoMeses;
 
     }
 
-    public String getId() {
+    public Long getId() {
         return id;
     }
 

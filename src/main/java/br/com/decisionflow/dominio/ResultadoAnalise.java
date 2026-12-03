@@ -1,17 +1,34 @@
 package br.com.decisionflow.dominio;
 
+import jakarta.persistence.*;
+
+@Entity
+@Table(name = "resultado_analise")
 public class ResultadoAnalise {
 
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
     private StatusDecisao status;
+
+    @Column(nullable = false)
     private String justificativa;
-    private String idSolicitacao;
 
+    @OneToOne
+    @JoinColumn(name = "solicitacao_id", nullable = false, unique = true)
+    private SolicitacaoCredito solicitacaoCredito;
 
-    public ResultadoAnalise(StatusDecisao status, String justificativa, String idSolicitacao) {
+    public ResultadoAnalise() {
+    }
+
+    public ResultadoAnalise(StatusDecisao status, String justificativa, SolicitacaoCredito solicitacaoCredito) {
 
         if(status == null
                 || (justificativa == null || justificativa.isBlank())
-                || (idSolicitacao == null || idSolicitacao.isBlank())
+                || (solicitacaoCredito == null)
         ){
             throw new IllegalArgumentException("Argumentos invalidos");
 
@@ -19,7 +36,11 @@ public class ResultadoAnalise {
 
         this.status = status;
         this.justificativa = justificativa;
-        this.idSolicitacao = idSolicitacao;
+        this.solicitacaoCredito = solicitacaoCredito;
+    }
+
+    public Long getId() {
+        return id;
     }
 
     public StatusDecisao getStatus() {
@@ -30,16 +51,17 @@ public class ResultadoAnalise {
         return justificativa;
     }
 
-    public String getIdSolicitacao() {
-        return idSolicitacao;
+    public SolicitacaoCredito getSolicitacaoCredito() {
+        return solicitacaoCredito;
     }
 
     @Override
     public String toString() {
         return "ResultadoAnalise{" +
-                "status = " + status +
-                ", justificativa = '" + justificativa + '\'' +
-                ", idSolicitacao = '" + idSolicitacao + '\'' +
+                "id=" + id +
+                ", status=" + status +
+                ", justificativa='" + justificativa + '\'' +
+                ", solicitacaoCredito=" + solicitacaoCredito +
                 '}';
     }
 }

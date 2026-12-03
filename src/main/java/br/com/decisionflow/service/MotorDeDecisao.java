@@ -1,8 +1,9 @@
-package br.com.decisionflow.servico;
+package br.com.decisionflow.service;
 
 import br.com.decisionflow.dominio.ResultadoAnalise;
 import br.com.decisionflow.dominio.SolicitacaoCredito;
 import br.com.decisionflow.dominio.StatusDecisao;
+import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -11,6 +12,7 @@ import java.math.RoundingMode;
  * Decide se um pedido de crédito será aprovado, reprovado ou enviado para análise manual,
  * comparando o valor solicitado e a parcela mensal com a renda do cliente.
  */
+@Service
 public class MotorDeDecisao {
 
     /**
@@ -26,7 +28,6 @@ public class MotorDeDecisao {
 
         BigDecimal valorSolicitado = solicitacaoCredito.getValorSolicitado();
         BigDecimal rendaMensal = solicitacaoCredito.getRendaMensal();
-        String id = solicitacaoCredito.getId();
         int prazoMeses = solicitacaoCredito.getPrazoMeses();
 
 
@@ -54,7 +55,7 @@ public class MotorDeDecisao {
             ResultadoAnalise resultadoAnaliseNegada = new ResultadoAnalise(
                     StatusDecisao.REPROVADA,
                     "Solicitação Negada",
-                    id);
+                    solicitacaoCredito);
 
             return resultadoAnaliseNegada;
 
@@ -74,7 +75,7 @@ public class MotorDeDecisao {
                 || valorParcelaMensal.compareTo(limiteParcelaAprovacao) > 0){
 
             // Registra que o pedido precisa de avaliação manual, mantendo a justificativa e o ID do pedido.
-            ResultadoAnalise resultadoAnaliseManual = new ResultadoAnalise(StatusDecisao.ANALISE_MANUAL, "Analise Manual", id);
+            ResultadoAnalise resultadoAnaliseManual = new ResultadoAnalise(StatusDecisao.ANALISE_MANUAL, "Analise Manual", solicitacaoCredito);
             return resultadoAnaliseManual;
 
         }
@@ -87,7 +88,7 @@ public class MotorDeDecisao {
         ResultadoAnalise resultadoAnaliseAprovada = new ResultadoAnalise(
                 StatusDecisao.APROVADA,
                 "Solicitação aprovada",
-                id);
+                solicitacaoCredito);
         return resultadoAnaliseAprovada;
     }
 
