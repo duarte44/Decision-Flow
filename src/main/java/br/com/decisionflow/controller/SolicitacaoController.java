@@ -6,10 +6,9 @@ import br.com.decisionflow.dto.ResultadoResponseDTO;
 import br.com.decisionflow.dto.SolicitacaoRequestDTO;
 import br.com.decisionflow.service.MotorDeDecisao;
 import br.com.decisionflow.service.SolicitacaoService;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 @RestController
 @RequestMapping("/solicitacoes")
@@ -23,6 +22,11 @@ public class SolicitacaoController {
     @PostMapping
     public ResultadoResponseDTO processarSolicitacao(@RequestBody SolicitacaoRequestDTO solicitacaoCredito){
         return solicitacaoService.processarSolicitacao(solicitacaoCredito);
+    }
+
+    @GetMapping
+    public List<ResultadoResponseDTO> listResultados(){
+        return solicitacaoService.listarSolicitacoes();
     }
 
 

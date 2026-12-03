@@ -9,6 +9,8 @@ import br.com.decisionflow.repository.SolicitacaoRepository;
 import jakarta.transaction.Transactional;
 import org.springframework.stereotype.Service;
 
+import java.util.List;
+
 @Service
 public class SolicitacaoService {
     private final SolicitacaoRepository solicitacaoRepository;
@@ -35,6 +37,10 @@ public class SolicitacaoService {
         return converteParaDTO(resultadoSalvo);
     }
 
+    public List<ResultadoResponseDTO> listarSolicitacoes() {
+        return converteParaListaDTO(resultadoRepository.findAll());
+    }
+
     private SolicitacaoCredito converteDeDTO(SolicitacaoRequestDTO solicitacaoRequestDTO){
         return new SolicitacaoCredito(solicitacaoRequestDTO.rendaMensal(), solicitacaoRequestDTO.valorSolicitado(), solicitacaoRequestDTO.prazoMeses());
     }
@@ -42,4 +48,11 @@ public class SolicitacaoService {
     private ResultadoResponseDTO converteParaDTO(ResultadoAnalise resultadoAnalise){
         return new ResultadoResponseDTO(resultadoAnalise.getId(), resultadoAnalise.getSolicitacaoCredito().getId(), resultadoAnalise.getStatus(), resultadoAnalise.getJustificativa());
     }
+
+    private List<ResultadoResponseDTO> converteParaListaDTO(List<ResultadoAnalise> listarSolicitacoes){
+        return listarSolicitacoes.stream()
+                .map(r -> converteParaDTO(r))
+                .toList();
+    }
+
 }
