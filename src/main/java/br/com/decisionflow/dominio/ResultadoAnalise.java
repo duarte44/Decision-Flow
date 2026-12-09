@@ -26,12 +26,10 @@ public class ResultadoAnalise {
 
     public ResultadoAnalise(StatusDecisao status, String justificativa, SolicitacaoCredito solicitacaoCredito) {
 
-        if(status == null
-                || (justificativa == null || justificativa.isBlank())
-                || (solicitacaoCredito == null)
-        ){
-            throw new IllegalArgumentException("Argumentos invalidos");
+        validarDados(status, justificativa);
 
+        if(status == null){
+            throw new IllegalArgumentException("Argumentos invalidos");
         }
 
         this.status = status;
@@ -55,6 +53,15 @@ public class ResultadoAnalise {
         return solicitacaoCredito;
     }
 
+    public void atualizarResultado(
+            StatusDecisao status,
+            String justificativa) {
+        validarDados(status, justificativa);
+
+        this.status = status;
+        this.justificativa = justificativa;
+    }
+
     @Override
     public String toString() {
         return "ResultadoAnalise{" +
@@ -63,5 +70,12 @@ public class ResultadoAnalise {
                 ", justificativa='" + justificativa + '\'' +
                 ", solicitacaoCredito=" + solicitacaoCredito +
                 '}';
+    }
+
+    private void validarDados(StatusDecisao status, String justificativa) {
+
+        if (status == null || justificativa == null || justificativa.isBlank()) {
+            throw new IllegalArgumentException("Argumentos inválidos");
+        }
     }
 }

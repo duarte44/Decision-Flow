@@ -1,11 +1,9 @@
 package br.com.decisionflow.controller;
 
-import br.com.decisionflow.dominio.ResultadoAnalise;
-import br.com.decisionflow.dominio.SolicitacaoCredito;
 import br.com.decisionflow.dto.ResultadoResponseDTO;
 import br.com.decisionflow.dto.SolicitacaoRequestDTO;
-import br.com.decisionflow.service.MotorDeDecisao;
 import br.com.decisionflow.service.SolicitacaoService;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -20,18 +18,23 @@ public class SolicitacaoController {
     }
 
     @PostMapping
-    public ResultadoResponseDTO processarSolicitacao(@RequestBody SolicitacaoRequestDTO solicitacaoCredito){
+    public ResultadoResponseDTO processarSolicitacao(@Valid @RequestBody SolicitacaoRequestDTO solicitacaoCredito) {
         return solicitacaoService.processarSolicitacao(solicitacaoCredito);
     }
 
     @GetMapping
-    public List<ResultadoResponseDTO> listResultados(){
+    public List<ResultadoResponseDTO> listResultados() {
         return solicitacaoService.listarSolicitacoes();
     }
 
     @GetMapping("/{id}")
-    public ResultadoResponseDTO buscaPorId(@PathVariable Long id){
+    public ResultadoResponseDTO buscaPorId(@PathVariable Long id) {
         return solicitacaoService.buscarPorId(id);
+    }
+
+    @PutMapping("/{id}")
+    public ResultadoResponseDTO atualizaSolicitacao(@PathVariable Long id, @Valid @RequestBody SolicitacaoRequestDTO solicitacaoCredito) {
+        return solicitacaoService.atualizarSolicitacao(id, solicitacaoCredito);
     }
 
 }
