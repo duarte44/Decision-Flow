@@ -5,6 +5,7 @@ import jakarta.validation.constraints.Positive;
 
 import java.math.BigDecimal;
 
+// Dados obrigatórios para criar ou substituir uma solicitação de crédito.
 public record SolicitacaoRequestDTO(
 
         @NotNull(message = "A renda mensal é obrigatória")

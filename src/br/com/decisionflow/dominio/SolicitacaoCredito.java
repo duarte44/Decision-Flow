@@ -12,6 +12,7 @@ public class SolicitacaoCredito {
 
     public SolicitacaoCredito(String id, BigDecimal rendaMensal, BigDecimal valorSolicitado, int prazoMeses){
 
+        // Validar o identificador e exigir renda, valor e prazo positivos
         if((id == null || id.isBlank()) || (rendaMensal == null || rendaMensal.compareTo(BigDecimal.ZERO) <= 0)
                 || (valorSolicitado == null || valorSolicitado.compareTo(BigDecimal.ZERO) <= 0)
                 || prazoMeses <= 0){

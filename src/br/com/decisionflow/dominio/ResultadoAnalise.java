@@ -9,6 +9,7 @@ public class ResultadoAnalise {
 
     public ResultadoAnalise(StatusDecisao status, String justificativa, String idSolicitacao) {
 
+        // Exigir status, justificativa e identificador da solicitação
         if(status == null
                 || (justificativa == null || justificativa.isBlank())
                 || (idSolicitacao == null || idSolicitacao.isBlank())

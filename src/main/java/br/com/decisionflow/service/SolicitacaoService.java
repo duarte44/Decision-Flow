@@ -30,23 +30,32 @@ public class SolicitacaoService {
 
     @Transactional
     public ResultadoResponseDTO processarSolicitacao(SolicitacaoRequestDTO solicitacaoCreditoDTO) {
+        // Criar e salvar a solicitação com os dados recebidos
         SolicitacaoCredito solicitacaoSalva =
                 solicitacaoRepository.save(converteSolicitacaoDeDTO(solicitacaoCreditoDTO));
 
+        // Executar o motor de decisão
         ResultadoAnalise resultado =
                 motorDeDecisao.analise(solicitacaoSalva);
 
+        // Salvar o resultado da análise
         ResultadoAnalise resultadoSalvo =
                 resultadoRepository.save(resultado);
 
+        // Vincular o resultado à solicitação
+        solicitacaoSalva.vincularResultado(resultadoSalvo);
+
+        // Retornar o resultado no formato de resposta da API
         return converteResultadoParaDTO(resultadoSalvo);
     }
 
     public List<ResultadoResponseDTO> listarSolicitacoes() {
+        // Buscar todos os resultados e converter para a resposta da API
         return converteParaListaDTO(resultadoRepository.findAll());
     }
 
     public ResultadoResponseDTO buscarPorId(Long id) {
+        // Buscar o resultado pelo ID da solicitação ou informar que não foi encontrado
         return resultadoRepository.buscaPorId(id)
                 .map(this::converteResultadoParaDTO)
                 .orElseThrow(() -> new SolicitacaoNaoEncontradaException("Solicitação não encontrada"));
@@ -58,12 +67,15 @@ public class SolicitacaoService {
             Long id,
             SolicitacaoRequestDTO dto) {
 
+        // Buscar a solicitação existente
         SolicitacaoCredito solicitacaoAntiga = solicitacaoRepository.findById(id)
                 .orElseThrow(() -> new SolicitacaoNaoEncontradaException(
                         "Solicitação não encontrada"));
 
+        // Substituir renda, valor solicitado e prazo pelos dados recebidos
         solicitacaoAntiga.atualizarDados(dto.rendaMensal(), dto.valorSolicitado(), dto.prazoMeses());
 
+        // Reanalisar a solicitação com os dados atualizados
         var resultadoAnalise = reanalisarSolicitacao(solicitacaoAntiga);
 
         return resultadoAnalise;
@@ -79,13 +91,24 @@ public class SolicitacaoService {
         SolicitacaoCredito solicitacaoCredito = solicitacaoRepository.findById(id)
                 .orElseThrow(() -> new SolicitacaoNaoEncontradaException("Solicitação não encontrada"));
 
-        // Atualizar parcialmente os dados
+        // Atualizar apenas os dados informados
         solicitacaoCredito.atualizarDadosParcialmente(dto.rendaMensal(), dto.valorSolicitado(), dto.prazoMeses());
 
-        // Nova chamada ao motor
+        // Reanalisar a solicitação com os dados atualizados
         var resultadoAnalise = reanalisarSolicitacao(solicitacaoCredito);
 
         return resultadoAnalise;
+    }
+
+    @Transactional
+    public void excluirSolicitacao(Long id) {
+
+        // Buscar a solicitação existente
+        SolicitacaoCredito solicitacaoCredito = solicitacaoRepository.findById(id)
+                .orElseThrow(() -> new SolicitacaoNaoEncontradaException("Solicitaçao näo encontrada"));
+
+        // Excluir a solicitação e o resultado associado por cascata
+        solicitacaoRepository.delete(solicitacaoCredito);
     }
 
     private ResultadoResponseDTO reanalisarSolicitacao(
@@ -95,27 +118,30 @@ public class SolicitacaoService {
         ResultadoAnalise resultado =
                 motorDeDecisao.analise(solicitacaoCredito);
 
-        // Buscar o resultado existente
+        // Buscar o resultado existente pelo ID da solicitação
         var resultadoAntigo = resultadoRepository.buscaPorId(solicitacaoCredito.getId())
                 .orElseThrow(() -> new SolicitacaoNaoEncontradaException(
                         "Solicitação não encontrada"));
 
-        // Atualizar status e justificativa
+        // Atualizar status e justificativa do resultado existente na transação
         resultadoAntigo.atualizarResultado(resultado.getStatus(), resultado.getJustificativa());
 
-        // Retornar o DTO atualizado
+        // Retornar o resultado no formato de resposta da API
         return converteResultadoParaDTO(resultadoAntigo);
     }
 
     private SolicitacaoCredito converteSolicitacaoDeDTO(SolicitacaoRequestDTO solicitacaoRequestDTO) {
+        // Converter os dados de entrada em uma solicitação de crédito
         return new SolicitacaoCredito(solicitacaoRequestDTO.rendaMensal(), solicitacaoRequestDTO.valorSolicitado(), solicitacaoRequestDTO.prazoMeses());
     }
 
     private ResultadoResponseDTO converteResultadoParaDTO(ResultadoAnalise resultadoAnalise) {
+        // Montar a resposta com os IDs, o status e a justificativa da análise
         return new ResultadoResponseDTO(resultadoAnalise.getId(), resultadoAnalise.getSolicitacaoCredito().getId(), resultadoAnalise.getStatus(), resultadoAnalise.getJustificativa());
     }
 
     private List<ResultadoResponseDTO> converteParaListaDTO(List<ResultadoAnalise> listarSolicitacoes) {
+        // Converter cada resultado para o formato de resposta da API
         return listarSolicitacoes.stream()
                 .map(r -> converteResultadoParaDTO(r))
                 .toList();

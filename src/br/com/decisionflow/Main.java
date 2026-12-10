@@ -7,8 +7,7 @@ import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 
-//TIP To <b>Run</b> code, press <shortcut actionId="Run"/> or
-// click the <icon src="AllIcons.Actions.Execute"/> icon in the gutter.
+
 public class Main {
     public static void main(String[] args){
 
@@ -17,6 +16,7 @@ public class Main {
 
 
 
+        // Criar exemplos com diferentes valores e prazos para exercitar as regras
         listaCredito.add(new SolicitacaoCredito("1", new BigDecimal("3000"), new BigDecimal("6000"), 12));
         listaCredito.add(new SolicitacaoCredito("2", new BigDecimal("3000"), new BigDecimal("15000"), 24));
         listaCredito.add(new SolicitacaoCredito("3", new BigDecimal("3000"), new BigDecimal("21000"), 24));
@@ -25,6 +25,7 @@ public class Main {
         listaCredito.add(new SolicitacaoCredito("6", new BigDecimal("3000"), new BigDecimal("18000"), 24));
         listaCredito.add(new SolicitacaoCredito("7", new BigDecimal("3000"), new BigDecimal("6000"), 4));
 
+        // Analisar cada solicitação e exibir o resultado no console
         for (SolicitacaoCredito solicitacaoCredito : listaCredito){
             System.out.println(motorDeDecisao.analise(solicitacaoCredito));
         }

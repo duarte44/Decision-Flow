@@ -7,6 +7,7 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 public class DecisionflowApplication {
 
 	public static void main(String[] args) {
+		// Iniciar a aplicação Spring Boot
 		SpringApplication.run(DecisionflowApplication.class, args);
 	}
 

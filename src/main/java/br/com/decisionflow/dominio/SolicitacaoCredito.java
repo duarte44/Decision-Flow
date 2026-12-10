@@ -26,10 +26,15 @@ public class SolicitacaoCredito {
     @Positive
     private int prazoMeses;
 
+    @OneToOne(mappedBy = "solicitacaoCredito", cascade = CascadeType.REMOVE)
+    private ResultadoAnalise resultadoAnalise;
+
+    // Permitir que o JPA crie a entidade ao consultar o banco
     public SolicitacaoCredito() {
     }
 
     public SolicitacaoCredito(BigDecimal rendaMensal, BigDecimal valorSolicitado, int prazoMeses){
+        // Preencher renda, valor solicitado e prazo
         this.rendaMensal = rendaMensal;
         this.valorSolicitado = valorSolicitado;
         this.prazoMeses = prazoMeses;
@@ -59,6 +64,7 @@ public class SolicitacaoCredito {
             BigDecimal valorSolicitado,
             int prazoMeses) {
 
+        // Preencher renda, valor solicitado e prazo
         this.rendaMensal = rendaMensal;
         this.valorSolicitado = valorSolicitado;
         this.prazoMeses = prazoMeses;
@@ -69,11 +75,17 @@ public class SolicitacaoCredito {
             BigDecimal valorSolicitado,
             Integer prazoMeses) {
 
+        // Manter os valores atuais dos campos que não foram informados
         atualizarDados(
                 rendaMensal != null ? rendaMensal : this.rendaMensal,
                 valorSolicitado != null ? valorSolicitado : this.valorSolicitado,
                 prazoMeses != null ? prazoMeses : this.prazoMeses
         );
+    }
+
+    public void vincularResultado(ResultadoAnalise resultadoAnalise) {
+        // Associar o resultado à solicitação em memória
+        this.resultadoAnalise = resultadoAnalise;
     }
 
 

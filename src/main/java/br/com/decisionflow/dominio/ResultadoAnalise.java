@@ -21,11 +21,13 @@ public class ResultadoAnalise {
     @JoinColumn(name = "solicitacao_id", nullable = false, unique = true)
     private SolicitacaoCredito solicitacaoCredito;
 
+    // Permitir que o JPA crie a entidade ao consultar o banco
     public ResultadoAnalise() {
     }
 
     public ResultadoAnalise(StatusDecisao status, String justificativa, SolicitacaoCredito solicitacaoCredito) {
 
+        // Validar o status e a justificativa antes de preencher o resultado
         validarDados(status, justificativa);
 
         if(status == null){
@@ -56,6 +58,7 @@ public class ResultadoAnalise {
     public void atualizarResultado(
             StatusDecisao status,
             String justificativa) {
+        // Validar o status e a justificativa antes de preencher o resultado
         validarDados(status, justificativa);
 
         this.status = status;
@@ -74,6 +77,7 @@ public class ResultadoAnalise {
 
     private void validarDados(StatusDecisao status, String justificativa) {
 
+        // Rejeitar resultados sem status ou sem justificativa
         if (status == null || justificativa == null || justificativa.isBlank()) {
             throw new IllegalArgumentException("Argumentos inválidos");
         }

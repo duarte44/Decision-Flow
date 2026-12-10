@@ -7,6 +7,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 class DecisionflowApplicationTests {
 
 	@Test
+	// Verificar se o contexto da aplicação inicia com a configuração disponível
 	void contextLoads() {
 	}
 

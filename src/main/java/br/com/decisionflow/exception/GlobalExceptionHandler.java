@@ -17,6 +17,7 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(SolicitacaoNaoEncontradaException.class)
     public ResponseEntity<ErroResponseDTO> tratarSolicitacaoNaoEncontrada(SolicitacaoNaoEncontradaException ex) {
 
+        // Responder com HTTP 404 e a mensagem da solicitação não encontrada
         return ResponseEntity.status(HttpStatus.NOT_FOUND)
                 .body(new ErroResponseDTO(
                         HttpStatus.NOT_FOUND.value(),
@@ -24,13 +25,14 @@ public class GlobalExceptionHandler {
                         ex.getMessage(),
                         LocalDateTime.now(),
                         Map.of()));
-        // Retornar o status HTTP 404 e a mensagem da exceção
+
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ErroResponseDTO> tratarErroValidacao(
             MethodArgumentNotValidException ex) {
 
+        // Agrupar as mensagens de validação por campo
         Map<String, String> erros = ex.getBindingResult()
                 .getFieldErrors()
                 .stream()
@@ -41,6 +43,7 @@ public class GlobalExceptionHandler {
                 ));
 
 
+        // Montar a resposta com os detalhes dos campos inválidos
         ErroResponseDTO erro = new ErroResponseDTO(
                 HttpStatus.BAD_REQUEST.value(),
                 HttpStatus.BAD_REQUEST.getReasonPhrase(),
@@ -49,6 +52,7 @@ public class GlobalExceptionHandler {
                 erros
         );
 
+        // Responder com HTTP 400 para indicar dados inválidos
         return ResponseEntity
                 .status(HttpStatus.BAD_REQUEST)
                 .body(erro);

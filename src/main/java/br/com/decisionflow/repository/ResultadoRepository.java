@@ -10,6 +10,7 @@ import java.util.Optional;
 
 public interface ResultadoRepository extends JpaRepository<ResultadoAnalise, Long> {
 
+    // Buscar o resultado pelo ID da solicitação, não pelo ID do resultado
     @Query("SELECT r FROM ResultadoAnalise r WHERE r.solicitacaoCredito.id = :id")
     Optional<ResultadoAnalise> buscaPorId(@Param("id") Long id);
 }
