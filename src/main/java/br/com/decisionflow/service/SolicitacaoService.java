@@ -92,7 +92,6 @@ public class SolicitacaoService {
             SolicitacaoCredito solicitacaoCredito) {
 
         // Executar o motor de decisão
-
         ResultadoAnalise resultado =
                 motorDeDecisao.analise(solicitacaoCredito);
 

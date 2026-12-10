@@ -1,6 +1,7 @@
 package br.com.decisionflow.controller;
 
 import br.com.decisionflow.dto.ResultadoResponseDTO;
+import br.com.decisionflow.dto.SolicitacaoPatchDTO;
 import br.com.decisionflow.dto.SolicitacaoRequestDTO;
 import br.com.decisionflow.service.SolicitacaoService;
 import jakarta.validation.Valid;
@@ -36,5 +37,11 @@ public class SolicitacaoController {
     public ResultadoResponseDTO atualizaSolicitacao(@PathVariable Long id, @Valid @RequestBody SolicitacaoRequestDTO solicitacaoCredito) {
         return solicitacaoService.atualizarSolicitacao(id, solicitacaoCredito);
     }
+
+    @PatchMapping("/{id}")
+    public ResultadoResponseDTO atualizaDadosParcial(@PathVariable Long id, @Valid @RequestBody SolicitacaoPatchDTO solicitacaoPatchDTO) {
+        return solicitacaoService.atualizarSolicitacaoParcialmente(id, solicitacaoPatchDTO);
+    }
+
 
 }
