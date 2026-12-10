@@ -1,50 +1,255 @@
 # DecisionFlow
 
-## 1. Sobre o projeto
+O DecisionFlow é uma API REST para simular a análise de solicitações de crédito. Ela recebe a renda mensal, o valor solicitado e o prazo de pagamento, aplica regras de decisão e retorna um dos status: `APROVADA`, `REPROVADA` ou `ANALISE_MANUAL`.
 
-O DecisionFlow é uma aplicação de console que simula a análise de solicitações de crédito. A partir da renda mensal, do valor solicitado e do prazo de pagamento, aplica critérios padronizados para aprovar, reprovar ou encaminhar o pedido para análise manual, retornando a decisão, uma justificativa e o identificador da solicitação.
-Este projeto tem finalidade de estudo. Os critérios utilizados são fictícios e não representam políticas reais de concessão de crédito.
+A aplicação permite criar, consultar, atualizar e excluir solicitações, armazenando os dados e o resultado da análise no PostgreSQL. Ao atualizar uma solicitação, o motor executa novamente as regras e atualiza o resultado existente.
 
-## 2. Tecnologias
+Este projeto tem finalidade de estudo. Os critérios de crédito são fictícios e não representam políticas reais de concessão de crédito. O status `ANALISE_MANUAL` apenas classifica o pedido; não há um fluxo implementado para um analista aprovar ou reprovar manualmente.
 
-- **Java 21**, com classes, construtores e encapsulamento para representar os dados e as regras.
-- **BigDecimal e RoundingMode.HALF_UP** para cálculos monetários e arredondamento.
-- **Enum** para representar os possíveis status da decisão.
-- **List, ArrayList e for-each** para armazenar e percorrer as solicitações de exemplo.
-- **Condicionais, operadores lógicos e IllegalArgumentException** para aplicar as regras e rejeitar dados inválidos.
+## Tecnologias e recursos utilizados
 
-## 3. Regras de negócio
+O projeto usa **Java 21**, **Spring Boot 4.2.0**, conforme declarado no `pom.xml`, e **Maven** para gerenciar dependências e executar a aplicação.
 
-A parcela mensal é calculada dividindo o valor solicitado pelo prazo em meses, sem juros, com duas casas decimais e arredondamento `HALF_UP`.
-
-| Decisão | Condição |
+| Recurso | Como é usado no projeto |
 | --- | --- |
-| **Reprovação** | Valor solicitado **maior que 6 vezes a renda** OU parcela **maior que 50% da renda**. |
-| **Análise manual** | Sem atender às condições de reprovação, valor solicitado **maior que 4 vezes a renda** OU parcela **maior que 30% da renda**. |
-| **Aprovação** | Valor solicitado **menor ou igual a 4 vezes a renda** E parcela **menor ou igual a 30% da renda**. |
+| Spring Boot | `@SpringBootApplication` define a classe de inicialização e habilita a configuração automática e a descoberta dos componentes. |
+| Spring Web MVC | `@RestController` expõe a API. `@RequestMapping` define a rota base e as anotações `@PostMapping`, `@GetMapping`, `@PutMapping`, `@PatchMapping` e `@DeleteMapping` associam os métodos às operações HTTP. |
+| Recebimento de dados | `@RequestBody` recebe o JSON como um DTO e `@PathVariable` recebe o ID informado na URL. |
+| Injeção de dependências | O Spring fornece os serviços e repositórios pelos construtores. `@Service` identifica as classes de serviço gerenciadas pelo framework. |
+| Spring Data JPA | Os repositórios estendem `JpaRepository`, que fornece operações como `save`, `findById`, `findAll` e `delete`. Uma consulta com `@Query` e `@Param` busca o resultado pelo ID da solicitação. |
+| JPA e Hibernate | `@Entity`, `@Table`, `@Id` e `@GeneratedValue` mapeiam as entidades para o banco. `@OneToOne` representa a relação entre solicitação e resultado. |
+| Transações | `@Transactional`, do Jakarta Transactions, delimita as operações de criação, atualização e exclusão no serviço. O gerenciamento transacional do Spring integra essas operações à persistência. |
+| Spring Boot Validation | `@Valid` aciona a validação dos DTOs recebidos. `@NotNull` exige os campos obrigatórios e `@Positive` exige valores maiores que zero. |
+| Exceções globais | `@RestControllerAdvice` e `@ExceptionHandler` centralizam as respostas para solicitações não encontradas e erros de validação. `ResponseEntity` define o status HTTP e o corpo da resposta. |
+| PostgreSQL | Armazena solicitações e resultados por meio do driver JDBC declarado no projeto. |
+| Spring Boot DevTools | Dependência de apoio ao desenvolvimento, com recursos como reinicialização da aplicação durante alterações. |
+| Testes | JUnit e `@SpringBootTest` são usados no teste de carregamento do contexto da aplicação. |
 
-O motor verifica primeiro a reprovação, depois a análise manual e, por fim, a aprovação. Valores iguais aos limites não os ultrapassam. O identificador deve ser preenchido, a renda e o valor solicitado devem ser positivos e o prazo deve ser maior que zero; dados inválidos geram uma exceção na criação da solicitação.
+Os DTOs são `records` Java e definem os dados de entrada e saída da API. Os cálculos monetários usam `BigDecimal`, e `StatusDecisao` é um `enum` com os três resultados possíveis.
 
-## 4. Estrutura
+## Organização do código
 
-As classes ficam em `src/br/com/decisionflow`, organizadas nos pacotes `dominio` e `servico`, além da classe principal.
+A aplicação Spring Boot fica em `src/main/java/br/com/decisionflow`.
 
-| Classe | Responsabilidade |
+| Pacote ou classe | Responsabilidade |
 | --- | --- |
-| `Main` | Cria solicitações de exemplo, chama o motor e exibe os resultados no console. |
-| `dominio.SolicitacaoCredito` | Armazena e valida o identificador, a renda mensal, o valor solicitado e o prazo. |
-| `dominio.ResultadoAnalise` | Armazena e valida o status, a justificativa e o identificador do pedido analisado. |
-| `dominio.StatusDecisao` | Define os status `APROVADA`, `REPROVADA` e `ANALISE_MANUAL`. |
-| `servico.MotorDeDecisao` | Calcula a parcela e os limites de renda, aplica as regras e retorna o resultado da análise. |
+| `DecisionflowApplication` | Iniciar a aplicação Spring Boot. |
+| `controller/SolicitacaoController` | Receber requisições HTTP, validar a entrada e encaminhar as operações ao serviço. |
+| `service/SolicitacaoService` | Coordenar persistência, análise, reanálise e conversão dos dados em DTOs. |
+| `service/MotorDeDecisao` | Calcular a parcela e aplicar as regras de crédito. |
+| `dominio` | Representar a solicitação, o resultado da análise e os status possíveis. |
+| `dto` | Definir os contratos de criação, atualização parcial e resposta. |
+| `repository` | Consultar e persistir as entidades com Spring Data JPA. |
+| `exception` | Definir a exceção de solicitação não encontrada, o formato de erro e os tratamentos globais. |
 
-## 5. Como executar
+As configurações ficam em `src/main/resources/application.properties`, e os testes em `src/test/java`.
 
-1. Abra a pasta do projeto no IntelliJ IDEA usando **File > Open**.
-2. Em **File > Project Structure > Project**, selecione o **JDK 21** como SDK do projeto. Caso necessário, adicione ou baixe esse JDK.
-3. Confira se a pasta `src` está marcada como **Sources Root**. Se necessário, clique nela com o botão direito e escolha **Mark Directory as > Sources Root**.
-4. Abra `src/br/com/decisionflow/Main.java` e clique no ícone de execução ao lado do método `main`, selecionando **Run 'Main.main()'**.
-5. Veja os resultados na janela **Run**. Para experimentar outros cenários, altere as solicitações criadas em `Main` e execute novamente.
+A pasta `src/br/com/decisionflow` contém a versão anterior de console, com exemplos em `Main`. Ela está fora da estrutura padrão de fontes do Maven e não é o ponto de entrada da API atual. No IntelliJ, importe o projeto pelo `pom.xml` e use `DecisionflowApplication` para executar a API.
 
-## 6. Testes manuais
+## Fluxo de uma solicitação
 
-Foram validados os sete cenários definidos em `Main`, comparando os resultados no console com as regras de negócio. Os testes abrangeram aprovação, reprovação, análise manual e valores nos limites de 4 e 6 vezes a renda mensal e de parcela igual a 50% da renda. Todos apresentaram os resultados esperados: duas aprovações, uma reprovação e quatro encaminhamentos para análise manual.
+1. O controller recebe o JSON e valida os campos do DTO.
+2. O serviço converte os dados em uma `SolicitacaoCredito` e salva a solicitação.
+3. O motor calcula a parcela e determina o status e a justificativa.
+4. O serviço salva o `ResultadoAnalise` e o vincula à solicitação.
+5. A API devolve um `ResultadoResponseDTO` com os IDs, o status e a justificativa.
+
+Na atualização, o serviço busca a solicitação, altera seus dados e chama novamente o motor. Em seguida, atualiza o status e a justificativa do resultado já armazenado. **A reanálise não cria um histórico de resultados:** mantém o registro existente.
+
+As entidades carregadas durante a transação são gerenciadas pelo JPA. Por isso, as alterações feitas nelas são persistidas ao concluir a transação, sem uma nova chamada explícita a `save` nos métodos de atualização.
+
+### Persistência e relacionamento
+
+- `SolicitacaoCredito` é armazenada na tabela `solicitacoes_credito`.
+- `ResultadoAnalise` é armazenado na tabela `resultado_analise`.
+- A coluna `solicitacao_id` associa um resultado a uma solicitação e possui restrição de unicidade.
+- Os IDs são gerados pelo banco, e o status é armazenado como texto com `@Enumerated(EnumType.STRING)`.
+- Ao excluir uma solicitação, `CascadeType.REMOVE` também exclui o resultado associado.
+
+## Regras do motor de decisão
+
+O motor usa três dados: `rendaMensal`, `valorSolicitado` e `prazoMeses`.
+
+Primeiro, calcula a parcela mensal **sem juros**:
+
+```text
+parcela mensal = valor solicitado / prazo em meses
+```
+
+A divisão usa duas casas decimais e `RoundingMode.HALF_UP`: arredonda para o centavo mais próximo e, em caso de empate, para cima. As comparações usam essa parcela já arredondada.
+
+As regras são avaliadas nesta ordem, e a primeira decisão encontrada encerra a análise:
+
+| Ordem | Decisão | Condição |
+| --- | --- | --- |
+| 1 | `REPROVADA` | Valor solicitado **maior que 6 vezes a renda** OU parcela **maior que 50% da renda**. |
+| 2 | `ANALISE_MANUAL` | Se não houve reprovação, valor solicitado **maior que 4 vezes a renda** OU parcela **maior que 30% da renda**. |
+| 3 | `APROVADA` | Valor solicitado **menor ou igual a 4 vezes a renda** E parcela **menor ou igual a 30% da renda**. |
+
+Basta ultrapassar **um** dos limites de reprovação para reprovar. Para aprovação automática, os **dois** limites de aprovação devem ser atendidos. Um valor exatamente igual ao limite não o ultrapassa.
+
+### Exemplos
+
+Para uma renda mensal de **R$ 3.000,00**, o limite de aprovação do crédito é **R$ 12.000,00** e o da parcela é **R$ 900,00**. A reprovação ocorre acima de **R$ 18.000,00** de crédito ou de **R$ 1.500,00** de parcela.
+
+| Valor solicitado | Prazo | Parcela | Resultado | Motivo |
+| --- | --- | --- | --- | --- |
+| R$ 6.000,00 | 12 meses | R$ 500,00 | `APROVADA` | Crédito e parcela dentro dos limites de aprovação. |
+| R$ 12.000,00 | 20 meses | R$ 600,00 | `APROVADA` | Crédito exatamente no limite de 4 vezes a renda e parcela abaixo de 30%. |
+| R$ 9.000,00 | 10 meses | R$ 900,00 | `APROVADA` | Parcela exatamente no limite de 30% e crédito abaixo de 4 vezes a renda. |
+| R$ 15.000,00 | 24 meses | R$ 625,00 | `ANALISE_MANUAL` | Crédito acima de 4 vezes a renda, sem ultrapassar os limites de reprovação. |
+| R$ 18.000,00 | 12 meses | R$ 1.500,00 | `ANALISE_MANUAL` | Crédito e parcela iguais aos limites de reprovação, mas acima dos de aprovação. |
+| R$ 21.000,00 | 24 meses | R$ 875,00 | `REPROVADA` | Crédito acima de 6 vezes a renda, mesmo com parcela baixa. |
+| R$ 6.000,00 | 3 meses | R$ 2.000,00 | `REPROVADA` | Parcela acima de 50% da renda, mesmo com crédito baixo. |
+
+## Endpoints da API
+
+Endereço local padrão: `http://localhost:8080`.
+
+O `{id}` das rotas é sempre o **ID da solicitação**. Na resposta, `id` é o ID do resultado e `idSolicitacao` é o ID da solicitação; eles não precisam ser iguais.
+
+| Método | Rota | Operação | Resposta de sucesso |
+| --- | --- | --- | --- |
+| `POST` | `/solicitacoes` | Criar e analisar uma solicitação. | `200 OK` com o resultado. |
+| `GET` | `/solicitacoes` | Listar os resultados cadastrados. | `200 OK` com uma lista, ou `[]` quando vazia. |
+| `GET` | `/solicitacoes/{id}` | Consultar o resultado de uma solicitação. | `200 OK` com o resultado. |
+| `PUT` | `/solicitacoes/{id}` | Substituir todos os dados de entrada e reanalisar. | `200 OK` com o resultado atualizado. |
+| `PATCH` | `/solicitacoes/{id}` | Atualizar apenas os campos informados e reanalisar. | `200 OK` com o resultado atualizado. |
+| `DELETE` | `/solicitacoes/{id}` | Excluir a solicitação e o resultado associado. | `204 No Content`, sem corpo. |
+
+### Criar ou atualizar todos os dados
+
+Envie o corpo abaixo no `POST /solicitacoes` ou no `PUT /solicitacoes/{id}`, com `Content-Type: application/json`:
+
+```json
+{
+  "rendaMensal": 3000.00,
+  "valorSolicitado": 6000.00,
+  "prazoMeses": 12
+}
+```
+
+Os três campos são obrigatórios e devem ser maiores que zero. `prazoMeses` representa um número inteiro de meses.
+
+Exemplo de resposta, com IDs ilustrativos:
+
+```json
+{
+  "id": 1,
+  "idSolicitacao": 1,
+  "status": "APROVADA",
+  "justificativa": "Solicitação aprovada"
+}
+```
+
+### Atualizar parcialmente
+
+Em `PATCH /solicitacoes/{id}`, envie apenas os campos que deseja alterar:
+
+```json
+{
+  "valorSolicitado": 15000.00
+}
+```
+
+Os campos omitidos ou enviados como `null` mantêm seus valores atuais. Os valores informados devem ser positivos. Um corpo `{}` também é aceito e executa a reanálise sem alterar os dados.
+
+## Validação e tratamento global de exceções
+
+O `GlobalExceptionHandler` centraliza dois tratamentos, evitando repetir a montagem de respostas de erro em cada método do controller:
+
+| Exceção | Quando acontece | Resposta |
+| --- | --- | --- |
+| `SolicitacaoNaoEncontradaException` | O serviço não encontra a solicitação ou o resultado necessário para a operação. | `404 Not Found`, com a mensagem da exceção. |
+| `MethodArgumentNotValidException` | O corpo recebido falha nas validações acionadas por `@Valid`, como renda negativa ou campo obrigatório ausente. | `400 Bad Request`, com as mensagens agrupadas por campo. |
+
+`@RestControllerAdvice` torna o tratamento compartilhado pelos controllers. Cada `@ExceptionHandler` seleciona o tipo de exceção que trata, e o `ResponseEntity` define o status HTTP e o `ErroResponseDTO` devolvido em JSON.
+
+Exemplo de resposta para `rendaMensal` igual a zero:
+
+```json
+{
+  "status": 400,
+  "erro": "Bad Request",
+  "mensagem": "Erro de validação",
+  "timestamp": "2026-12-10T10:00:00",
+  "erros": {
+    "rendaMensal": "A renda mensal deve ser maior que zero"
+  }
+}
+```
+
+O `timestamp` é preenchido no momento do erro. Quando há mais de uma mensagem para o mesmo campo, elas são unidas por `; `. Na resposta de solicitação não encontrada, `erros` é um objeto vazio (`{}`).
+
+O formato acima está implementado para essas duas exceções. Outras falhas, como JSON malformado ou erros de banco, não possuem tratamento personalizado nesse handler. A validação interna de `ResultadoAnalise` pode lançar `IllegalArgumentException`, que também não possui um handler específico.
+
+## Como executar
+
+### Pré-requisitos
+
+- JDK 21 configurado no `JAVA_HOME`.
+- PostgreSQL em execução, com um banco chamado `decisionFlow` e um usuário com acesso a ele.
+- Acesso às dependências Maven na primeira execução. O repositório inclui o Maven Wrapper (`mvnw` e `mvnw.cmd`).
+
+A conexão definida em `application.properties` usa:
+
+```properties
+spring.datasource.url=jdbc:postgresql://${DB_HOST}/decisionFlow
+spring.datasource.username=${DB_USER}
+spring.datasource.password=${DB_PASSWORD}
+```
+
+No PowerShell, configure as variáveis no mesmo terminal em que vai iniciar a aplicação, substituindo os valores de exemplo:
+
+```powershell
+$env:DB_HOST = "localhost:5432"
+$env:DB_USER = "seu_usuario"
+$env:DB_PASSWORD = "sua_senha"
+.\mvnw.cmd spring-boot:run
+```
+
+No Linux ou macOS:
+
+```bash
+export DB_HOST='localhost:5432'
+export DB_USER='seu_usuario'
+export DB_PASSWORD='sua_senha'
+./mvnw spring-boot:run
+```
+
+No IntelliJ IDEA, importe o `pom.xml`, selecione o JDK 21 e configure essas mesmas variáveis na configuração de execução de `DecisionflowApplication`.
+
+O projeto configura `spring.jpa.hibernate.ddl-auto=update` para atualizar a estrutura das tabelas e `spring.jpa.show-sql=true` para exibir SQL. O banco precisa existir antes da inicialização.
+
+O arquivo de configuração também contém `hibernate.dialect=org.hibernate.dialect.HSQLDialect`, uma referência a HSQLDB que diverge do PostgreSQL definido na conexão. Essa linha não é a propriedade usual de configuração do dialeto via Spring Boot; está registrada aqui como uma inconsistência da configuração atual.
+
+### Testar uma requisição no PowerShell
+
+Com a aplicação em execução:
+
+```powershell
+$corpo = @{
+    rendaMensal = 3000
+    valorSolicitado = 6000
+    prazoMeses = 12
+} | ConvertTo-Json
+
+Invoke-RestMethod -Method Post `
+    -Uri "http://localhost:8080/solicitacoes" `
+    -ContentType "application/json" `
+    -Body $corpo
+```
+
+## Testes existentes
+
+`DecisionflowApplicationTests` possui um teste com `@SpringBootTest` para verificar o carregamento do contexto. Ele utiliza a configuração da aplicação, portanto precisa das variáveis de ambiente e do PostgreSQL acessível.
+
+Para executar no Windows:
+
+```powershell
+.\mvnw.cmd test
+```
+
+No Linux ou macOS, use `./mvnw test`.
+
+Ainda não há testes automatizados específicos para as regras do motor ou os endpoints. A tabela de exemplos desta documentação apresenta os resultados esperados pelas regras atuais e pode orientar a verificação desses cenários.
