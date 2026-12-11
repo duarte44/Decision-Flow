@@ -59,12 +59,15 @@ public class GlobalExceptionHandler {
                 .body(erro);
     }
 
+    // Tratar falhas na conversão de parâmetros, como um ID textual recebido no lugar de Long
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
-    public  ResponseEntity<ErroResponseDTO> tratarErroDeTipoDeArgumento(
+    public ResponseEntity<ErroResponseDTO> tratarErroDeTipoDeArgumento(
             MethodArgumentTypeMismatchException erro) {
 
+        // Indicar que o valor enviado na requisição é incompatível com o tipo esperado
         HttpStatus status = HttpStatus.BAD_REQUEST;
 
+        // Informar o nome e o valor do parâmetro inválido; erros fica vazio por não ser validação de campos do corpo
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                 .body(new ErroResponseDTO(
                         status.value(),

@@ -210,12 +210,13 @@ Os campos omitidos ou enviados como `null` mantêm seus valores atuais. Os valor
 
 ## Validação e tratamento global de exceções
 
-O `GlobalExceptionHandler` centraliza dois tratamentos, evitando repetir a montagem de respostas de erro em cada método do controller:
+O `GlobalExceptionHandler` centraliza três tratamentos, evitando repetir a montagem de respostas de erro em cada método do controller:
 
 | Exceção | Quando acontece | Resposta |
 | --- | --- | --- |
 | `SolicitacaoNaoEncontradaException` | O serviço não encontra a solicitação ou o resultado necessário para a operação. | `404 Not Found`, com a mensagem da exceção. |
 | `MethodArgumentNotValidException` | O corpo recebido falha nas validações acionadas por `@Valid`, como renda negativa ou campo obrigatório ausente. | `400 Bad Request`, com as mensagens agrupadas por campo. |
+| `MethodArgumentTypeMismatchException` | Um parâmetro não pode ser convertido para o tipo esperado, como `abc` no lugar de um ID do tipo `Long`. | `400 Bad Request`, com o nome e o valor do parâmetro inválido. |
 
 `@RestControllerAdvice` torna o tratamento compartilhado pelos controllers. Cada `@ExceptionHandler` seleciona o tipo de exceção que trata, e o `ResponseEntity` define o status HTTP e o `ErroResponseDTO` devolvido em JSON.
 
@@ -233,9 +234,23 @@ Exemplo de resposta para `rendaMensal` igual a zero:
 }
 ```
 
-O `timestamp` é preenchido no momento do erro. Quando há mais de uma mensagem para o mesmo campo, elas são unidas por `; `. Na resposta de solicitação não encontrada, `erros` é um objeto vazio (`{}`).
+O `timestamp` é preenchido no momento do erro. Quando há mais de uma mensagem para o mesmo campo, elas são unidas por `; `. Nas respostas de solicitação não encontrada e de tipo de argumento incompatível, `erros` é um objeto vazio (`{}`).
 
-O formato acima está implementado para essas duas exceções. Outras falhas, como JSON malformado ou erros de banco, não possuem tratamento personalizado nesse handler. A validação interna de `ResultadoAnalise` pode lançar `IllegalArgumentException`, que também não possui um handler específico.
+Exemplo de resposta para `GET /solicitacoes/abc`:
+
+```json
+{
+  "status": 400,
+  "erro": "Bad Request",
+  "mensagem": "Valor inválido para o parâmetro 'id': abc",
+  "timestamp": "2026-12-11T10:00:00",
+  "erros": {}
+}
+```
+
+Nesse caso, o Spring não consegue converter `abc` para `Long`, e a requisição é rejeitada antes de executar o método do controller. Um ID numérico válido cuja solicitação não existe segue o tratamento de `404 Not Found`.
+
+O formato acima está implementado para essas três exceções. Outras falhas, como JSON malformado ou erros de banco, não possuem tratamento personalizado nesse handler. A validação interna de `ResultadoAnalise` pode lançar `IllegalArgumentException`, que também não possui um handler específico.
 
 ## Como executar
 
