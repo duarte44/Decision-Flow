@@ -9,6 +9,8 @@ import br.com.decisionflow.exception.SolicitacaoNaoEncontradaException;
 import br.com.decisionflow.repository.ResultadoRepository;
 import br.com.decisionflow.repository.SolicitacaoRepository;
 import jakarta.transaction.Transactional;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -49,9 +51,12 @@ public class SolicitacaoService {
         return converteResultadoParaDTO(resultadoSalvo);
     }
 
-    public List<ResultadoResponseDTO> listarSolicitacoes() {
-        // Buscar todos os resultados e converter para a resposta da API
-        return converteParaListaDTO(resultadoRepository.findAll());
+    public Page<ResultadoResponseDTO> listarSolicitacoes(Pageable pageable) {
+
+        // Buscar a página de resultados com a ordenação solicitada
+        return resultadoRepository.findAll(pageable)
+                // Converter os resultados para DTOs, mantendo os dados de paginação
+                .map(this::converteResultadoParaDTO);
     }
 
     public ResultadoResponseDTO buscarPorId(Long id) {

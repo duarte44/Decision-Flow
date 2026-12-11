@@ -1,14 +1,16 @@
 package br.com.decisionflow.controller;
 
+import br.com.decisionflow.dto.PaginacaoResponseDTO;
 import br.com.decisionflow.dto.ResultadoResponseDTO;
 import br.com.decisionflow.dto.SolicitacaoPatchDTO;
 import br.com.decisionflow.dto.SolicitacaoRequestDTO;
 import br.com.decisionflow.service.SolicitacaoService;
 import jakarta.validation.Valid;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
 
 @RestController
 @RequestMapping("/solicitacoes")
@@ -26,9 +28,16 @@ public class SolicitacaoController {
     }
 
     @GetMapping
-    public List<ResultadoResponseDTO> listResultados() {
-        // Retornar os resultados das solicitações cadastradas
-        return solicitacaoService.listarSolicitacoes();
+    public PaginacaoResponseDTO<ResultadoResponseDTO> listResultados(
+            // Usar a primeira página, com 5 resultados por ID crescente, quando os parâmetros forem omitidos
+            @PageableDefault(page = 0, size = 5, sort = "id", direction = Sort.Direction.ASC)
+            Pageable pageable) {
+
+        // Consultar os resultados usando a página, o tamanho e a ordenação recebidos na requisição
+        var paginaResultados = solicitacaoService.listarSolicitacoes(pageable);
+
+        // Expor o conteúdo e os metadados no formato de paginação definido pela API
+        return new PaginacaoResponseDTO<>(paginaResultados);
     }
 
     @GetMapping("/{id}")

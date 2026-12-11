@@ -111,11 +111,65 @@ O `{id}` das rotas é sempre o **ID da solicitação**. Na resposta, `id` é o I
 | Método | Rota | Operação | Resposta de sucesso |
 | --- | --- | --- | --- |
 | `POST` | `/solicitacoes` | Criar e analisar uma solicitação. | `200 OK` com o resultado. |
-| `GET` | `/solicitacoes` | Listar os resultados cadastrados. | `200 OK` com uma lista, ou `[]` quando vazia. |
+| `GET` | `/solicitacoes` | Listar os resultados cadastrados com paginação. | `200 OK` com os resultados e os dados de paginação. |
 | `GET` | `/solicitacoes/{id}` | Consultar o resultado de uma solicitação. | `200 OK` com o resultado. |
 | `PUT` | `/solicitacoes/{id}` | Substituir todos os dados de entrada e reanalisar. | `200 OK` com o resultado atualizado. |
 | `PATCH` | `/solicitacoes/{id}` | Atualizar apenas os campos informados e reanalisar. | `200 OK` com o resultado atualizado. |
 | `DELETE` | `/solicitacoes/{id}` | Excluir a solicitação e o resultado associado. | `204 No Content`, sem corpo. |
+
+### Listar com paginação
+
+A listagem recebe os parâmetros `page`, `size` e `sort` para definir a página, a quantidade de registros e a ordenação:
+
+```http
+GET /solicitacoes?page=0&size=10&sort=id,asc
+```
+
+O exemplo consulta a primeira página, com até 10 resultados ordenados pelo ID do resultado em ordem crescente. A numeração das páginas começa em zero.
+
+Sem parâmetros, `GET /solicitacoes` usa os valores definidos por `@PageableDefault`: `page=0`, `size=5` e `sort=id,asc`. O Spring recebe esses parâmetros em um `Pageable`, e o serviço consulta o repositório e converte os resultados para DTOs preservando os metadados da página.
+
+O limite configurado em `application.properties` é de **100 registros por página**:
+
+```properties
+# Limitar a quantidade de registros retornados por página a 100
+spring.data.web.pageable.max-page-size=100
+```
+
+Esse limite define o tamanho máximo de cada página, não o total de registros cadastrados.
+
+A resposta usa o contrato `PaginacaoResponseDTO<ResultadoResponseDTO>`. Exemplo para `GET /solicitacoes` quando existe apenas um resultado cadastrado, com IDs ilustrativos:
+
+```json
+{
+  "content": [
+    {
+      "id": 1,
+      "idSolicitacao": 1,
+      "status": "APROVADA",
+      "justificativa": "Solicitação aprovada"
+    }
+  ],
+  "pagina": 0,
+  "tamanho": 5,
+  "totalElementos": 1,
+  "totalPaginas": 1,
+  "primeira": true,
+  "ultima": true
+}
+```
+
+| Campo | Significado |
+| --- | --- |
+| `content` | Resultados da página consultada. |
+| `pagina` | Número da página, começando em zero. |
+| `tamanho` | Capacidade da página; pode ser maior que a quantidade de itens em `content`. |
+| `totalElementos` | Total de resultados cadastrados em todas as páginas. |
+| `totalPaginas` | Quantidade total de páginas da consulta. |
+| `primeira` | Indica se a página consultada é a primeira. |
+| `ultima` | Indica se não há uma próxima página. |
+
+Quando não há resultados na página consultada, `content` é uma lista vazia. A listagem retorna esse objeto de paginação, em vez de uma lista JSON diretamente.
 
 ### Criar ou atualizar todos os dados
 
