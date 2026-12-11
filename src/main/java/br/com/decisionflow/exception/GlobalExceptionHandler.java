@@ -6,6 +6,7 @@ import org.springframework.validation.FieldError;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 import java.time.LocalDateTime;
 import java.util.Map;
@@ -56,6 +57,24 @@ public class GlobalExceptionHandler {
         return ResponseEntity
                 .status(HttpStatus.BAD_REQUEST)
                 .body(erro);
+    }
+
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public  ResponseEntity<ErroResponseDTO> tratarErroDeTipoDeArgumento(
+            MethodArgumentTypeMismatchException erro) {
+
+        HttpStatus status = HttpStatus.BAD_REQUEST;
+
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(new ErroResponseDTO(
+                        status.value(),
+                        status.getReasonPhrase(),
+                        "Valor inválido para o parâmetro '%s': %s"
+                                .formatted(erro.getName(), erro.getValue()),
+                        LocalDateTime.now(),
+                        Map.of()
+                ));
+
     }
 
 
