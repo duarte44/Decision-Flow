@@ -2,6 +2,7 @@ package br.com.decisionflow.service;
 
 import br.com.decisionflow.dominio.ResultadoAnalise;
 import br.com.decisionflow.dominio.SolicitacaoCredito;
+import br.com.decisionflow.dominio.StatusDecisao;
 import br.com.decisionflow.dto.ResultadoResponseDTO;
 import br.com.decisionflow.dto.SolicitacaoPatchDTO;
 import br.com.decisionflow.dto.SolicitacaoRequestDTO;
@@ -51,12 +52,15 @@ public class SolicitacaoService {
         return converteResultadoParaDTO(resultadoSalvo);
     }
 
-    public Page<ResultadoResponseDTO> listarSolicitacoes(Pageable pageable) {
+    public Page<ResultadoResponseDTO> listarSolicitacoes(Pageable pageable, StatusDecisao statusDecisao) {
 
         // Buscar a página de resultados com a ordenação solicitada
-        return resultadoRepository.findAll(pageable)
-                // Converter os resultados para DTOs, mantendo os dados de paginação
-                .map(this::converteResultadoParaDTO);
+        Page<ResultadoAnalise> resultados = statusDecisao == null
+                ? resultadoRepository.findAll(pageable)
+                : resultadoRepository.findByStatus(statusDecisao, pageable);
+
+        // Converter os resultados para DTOs, mantendo os dados de paginação
+        return resultados.map(this::converteResultadoParaDTO);
     }
 
     public ResultadoResponseDTO buscarPorId(Long id) {
@@ -110,7 +114,7 @@ public class SolicitacaoService {
 
         // Buscar a solicitação existente
         SolicitacaoCredito solicitacaoCredito = solicitacaoRepository.findById(id)
-                .orElseThrow(() -> new SolicitacaoNaoEncontradaException("Solicitaçao näo encontrada"));
+                .orElseThrow(() -> new SolicitacaoNaoEncontradaException("Solicitação näo encontrada"));
 
         // Excluir a solicitação e o resultado associado por cascata
         solicitacaoRepository.delete(solicitacaoCredito);
@@ -145,11 +149,5 @@ public class SolicitacaoService {
         return new ResultadoResponseDTO(resultadoAnalise.getId(), resultadoAnalise.getSolicitacaoCredito().getId(), resultadoAnalise.getStatus(), resultadoAnalise.getJustificativa());
     }
 
-    private List<ResultadoResponseDTO> converteParaListaDTO(List<ResultadoAnalise> listarSolicitacoes) {
-        // Converter cada resultado para o formato de resposta da API
-        return listarSolicitacoes.stream()
-                .map(r -> converteResultadoParaDTO(r))
-                .toList();
-    }
 
 }
