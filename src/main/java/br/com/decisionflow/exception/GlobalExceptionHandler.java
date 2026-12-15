@@ -6,9 +6,11 @@ import org.springframework.validation.FieldError;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 import java.time.LocalDateTime;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.stream.Collectors;
 
@@ -78,6 +80,40 @@ public class GlobalExceptionHandler {
                         Map.of()
                 ));
 
+    }
+
+    // Tratar restrições nos parâmetros do controller, como rendaMinima negativa
+    @ExceptionHandler(HandlerMethodValidationException.class)
+    public ResponseEntity<ErroResponseDTO> tratarValidacaoParametros(
+            HandlerMethodValidationException ex) {
+
+        // Agrupar por nome do parâmetro e unir com ponto e vírgula as violações do mesmo parâmetro
+        Map<String, String> erros = new HashMap<>();
+
+        ex.getParameterValidationResults().forEach(resultado ->
+                resultado.getResolvableErrors().forEach(erro ->
+                        erros.merge(
+                                resultado.getMethodParameter().getParameterName(),
+                                erro.getDefaultMessage(),
+                                (mensagem1, mensagem2) -> mensagem1 + "; " + mensagem2
+                        )
+                )
+        );
+
+        // Preservar o status da exceção: parâmetros de entrada inválidos geram HTTP 400
+        HttpStatus status = HttpStatus.valueOf(
+                ex.getStatusCode().value()
+        );
+
+        // Manter o contrato de erro da API, incluindo os detalhes dos parâmetros inválidos
+        return ResponseEntity.status(status)
+                .body(new ErroResponseDTO(
+                        status.value(),
+                        status.getReasonPhrase(),
+                        "Erro na validação dos parâmetros",
+                        LocalDateTime.now(),
+                        erros
+                ));
     }
 
 

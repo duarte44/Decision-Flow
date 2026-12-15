@@ -7,11 +7,14 @@ import br.com.decisionflow.dto.SolicitacaoPatchDTO;
 import br.com.decisionflow.dto.SolicitacaoRequestDTO;
 import br.com.decisionflow.service.SolicitacaoService;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.PositiveOrZero;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
+
+import java.math.BigDecimal;
 
 @RestController
 @RequestMapping("/solicitacoes")
@@ -33,10 +36,15 @@ public class SolicitacaoController {
             // Usar a primeira página, com 5 resultados por ID crescente, quando os parâmetros forem omitidos
             @PageableDefault(page = 0, size = 5, sort = "id", direction = Sort.Direction.ASC)
             Pageable pageable,
-            @RequestParam(name = "status", required = false) StatusDecisao status) {
+            // Filtrar pelo status apenas quando ele for informado
+            @RequestParam(name = "status", required = false) StatusDecisao status,
+            // Aceitar renda mínima igual a zero ou ausente; rejeitar valores negativos
+            @Valid
+            @PositiveOrZero(message = "A renda mínima não pode ser negativa")
+            @RequestParam(name = "rendaMinima", required = false) BigDecimal rendaMinima) {
 
-        // Consultar os resultados usando a página, o tamanho e a ordenação recebidos na requisição
-        var paginaResultados = solicitacaoService.listarSolicitacoes(pageable, status);
+        // Consultar os resultados combinando os filtros com a paginação e a ordenação recebidas
+        var paginaResultados = solicitacaoService.listarSolicitacoes(pageable, status, rendaMinima);
 
         // Expor o conteúdo e os metadados no formato de paginação definido pela API
         return new PaginacaoResponseDTO<>(paginaResultados);

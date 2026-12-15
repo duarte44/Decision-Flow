@@ -14,10 +14,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
-import java.util.List;
-import java.util.Optional;
-
-import static org.springframework.data.jpa.domain.AbstractPersistable_.id;
+import java.math.BigDecimal;
 
 @Service
 public class SolicitacaoService {
@@ -52,12 +49,10 @@ public class SolicitacaoService {
         return converteResultadoParaDTO(resultadoSalvo);
     }
 
-    public Page<ResultadoResponseDTO> listarSolicitacoes(Pageable pageable, StatusDecisao statusDecisao) {
+    public Page<ResultadoResponseDTO> listarSolicitacoes(Pageable pageable, StatusDecisao statusDecisao, BigDecimal rendaMinima) {
 
-        // Buscar a página de resultados com a ordenação solicitada
-        Page<ResultadoAnalise> resultados = statusDecisao == null
-                ? resultadoRepository.findAll(pageable)
-                : resultadoRepository.findByStatus(statusDecisao, pageable);
+        // Aplicar os filtros opcionais de status e renda mínima na mesma consulta paginada
+        Page<ResultadoAnalise> resultados = resultadoRepository.buscarComFiltros(statusDecisao, rendaMinima, pageable);
 
         // Converter os resultados para DTOs, mantendo os dados de paginação
         return resultados.map(this::converteResultadoParaDTO);
