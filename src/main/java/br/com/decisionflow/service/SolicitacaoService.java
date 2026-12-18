@@ -109,7 +109,7 @@ public class SolicitacaoService {
 
         // Buscar a solicitação existente
         SolicitacaoCredito solicitacaoCredito = solicitacaoRepository.findById(id)
-                .orElseThrow(() -> new SolicitacaoNaoEncontradaException("Solicitação näo encontrada"));
+                .orElseThrow(() -> new SolicitacaoNaoEncontradaException("Solicitação não encontrada"));
 
         // Excluir a solicitação e o resultado associado por cascata
         solicitacaoRepository.delete(solicitacaoCredito);

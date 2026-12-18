@@ -39,7 +39,6 @@ public class SolicitacaoController {
             // Filtrar pelo status apenas quando ele for informado
             @RequestParam(name = "status", required = false) StatusDecisao status,
             // Aceitar renda mínima igual a zero ou ausente; rejeitar valores negativos
-            @Valid
             @PositiveOrZero(message = "A renda mínima não pode ser negativa")
             @RequestParam(name = "rendaMinima", required = false) BigDecimal rendaMinima) {
 

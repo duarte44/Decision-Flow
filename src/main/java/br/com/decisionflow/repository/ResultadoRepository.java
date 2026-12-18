@@ -1,7 +1,6 @@
 package br.com.decisionflow.repository;
 
 import br.com.decisionflow.dominio.ResultadoAnalise;
-import br.com.decisionflow.dominio.SolicitacaoCredito;
 import br.com.decisionflow.dominio.StatusDecisao;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -18,7 +17,6 @@ public interface ResultadoRepository extends JpaRepository<ResultadoAnalise, Lon
     @Query("SELECT r FROM ResultadoAnalise r WHERE r.solicitacaoCredito.id = :id")
     Optional<ResultadoAnalise> buscaPorId(@Param("id") Long id);
 
-    Page<ResultadoAnalise> findByStatus(StatusDecisao status, Pageable pageable);
 
     // Ignorar filtros nulos e combinar os informados; comparar a renda da solicitação incluindo o limite
     @Query("""
