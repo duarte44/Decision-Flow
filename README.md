@@ -44,7 +44,7 @@ A aplicação Spring Boot fica em `src/main/java/br/com/decisionflow`.
 
 As configurações ficam em `src/main/resources/application.properties`, e os testes em `src/test/java`.
 
-A pasta `src/br/com/decisionflow` contém a versão anterior de console, com exemplos em `Main`. Ela está fora da estrutura padrão de fontes do Maven e não é o ponto de entrada da API atual. No IntelliJ, importe o projeto pelo `pom.xml` e use `DecisionflowApplication` para executar a API.
+A versão anterior de console, com exemplos em `Main`, foi preservada na tag [`v0-console`](https://github.com/duarte44/Decision-Flow/tree/v0-console), que aponta para o commit `22ca4d6` (`motor de decisao finalizado`). A antiga pasta `src/br/com/decisionflow`, que ficava fora da estrutura padrão de fontes do Maven, foi removida da versão atual. No IntelliJ, importe o projeto pelo `pom.xml` e use `DecisionflowApplication` para executar a API.
 
 ## Fluxo de uma solicitação
 
