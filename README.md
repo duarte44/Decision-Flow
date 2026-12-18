@@ -16,10 +16,10 @@ O projeto usa **Java 21**, **Spring Boot 4.2.0**, conforme declarado no `pom.xml
 | Spring Web MVC | `@RestController` expõe a API. `@RequestMapping` define a rota base e as anotações `@PostMapping`, `@GetMapping`, `@PutMapping`, `@PatchMapping` e `@DeleteMapping` associam os métodos às operações HTTP. |
 | Recebimento de dados | `@RequestBody` recebe o JSON como um DTO e `@PathVariable` recebe o ID informado na URL. |
 | Injeção de dependências | O Spring fornece os serviços e repositórios pelos construtores. `@Service` identifica as classes de serviço gerenciadas pelo framework. |
-| Spring Data JPA | Os repositórios estendem `JpaRepository`, que fornece operações como `save`, `findById`, `findAll` e `delete`. Uma consulta com `@Query` e `@Param` busca o resultado pelo ID da solicitação. |
+| Spring Data JPA | Os repositórios estendem `JpaRepository`, que fornece operações como `save`, `findById`, `findAll` e `delete`. Consultas com `@Query` e `@Param` buscam o resultado pelo ID da solicitação e combinam filtros opcionais de status e renda mínima com paginação. |
 | JPA e Hibernate | `@Entity`, `@Table`, `@Id` e `@GeneratedValue` mapeiam as entidades para o banco. `@OneToOne` representa a relação entre solicitação e resultado. |
 | Transações | `@Transactional`, do Jakarta Transactions, delimita as operações de criação, atualização e exclusão no serviço. O gerenciamento transacional do Spring integra essas operações à persistência. |
-| Spring Boot Validation | `@Valid` aciona a validação dos DTOs recebidos. `@NotNull` exige os campos obrigatórios e `@Positive` exige valores maiores que zero. |
+| Spring Boot Validation | `@Valid` aciona a validação dos DTOs recebidos. `@NotNull` exige os campos obrigatórios e `@Positive` exige valores maiores que zero. No parâmetro `rendaMinima`, `@PositiveOrZero` aceita zero e valores positivos. |
 | Exceções globais | `@RestControllerAdvice` e `@ExceptionHandler` centralizam as respostas para solicitações não encontradas e erros de validação. `ResponseEntity` define o status HTTP e o corpo da resposta. |
 | PostgreSQL | Armazena solicitações e resultados por meio do driver JDBC declarado no projeto. |
 | Spring Boot DevTools | Dependência de apoio ao desenvolvimento, com recursos como reinicialização da aplicação durante alterações. |
@@ -44,7 +44,7 @@ A aplicação Spring Boot fica em `src/main/java/br/com/decisionflow`.
 
 As configurações ficam em `src/main/resources/application.properties`, e os testes em `src/test/java`.
 
-A pasta `src/br/com/decisionflow` contém a versão anterior de console, com exemplos em `Main`. Ela está fora da estrutura padrão de fontes do Maven e não é o ponto de entrada da API atual. No IntelliJ, importe o projeto pelo `pom.xml` e use `DecisionflowApplication` para executar a API.
+A versão anterior de console, com exemplos em `Main`, foi preservada na tag [`v0-console`](https://github.com/duarte44/Decision-Flow/tree/v0-console), que aponta para o commit `22ca4d6` (`motor de decisao finalizado`). A antiga pasta `src/br/com/decisionflow`, que ficava fora da estrutura padrão de fontes do Maven, foi removida da versão atual. No IntelliJ, importe o projeto pelo `pom.xml` e use `DecisionflowApplication` para executar a API.
 
 ## Fluxo de uma solicitação
 
@@ -111,13 +111,13 @@ O `{id}` das rotas é sempre o **ID da solicitação**. Na resposta, `id` é o I
 | Método | Rota | Operação | Resposta de sucesso |
 | --- | --- | --- | --- |
 | `POST` | `/solicitacoes` | Criar e analisar uma solicitação. | `200 OK` com o resultado. |
-| `GET` | `/solicitacoes` | Listar os resultados cadastrados com paginação. | `200 OK` com os resultados e os dados de paginação. |
+| `GET` | `/solicitacoes` | Listar os resultados com paginação e filtros opcionais de status e renda mínima. | `200 OK` com os resultados e os dados de paginação. |
 | `GET` | `/solicitacoes/{id}` | Consultar o resultado de uma solicitação. | `200 OK` com o resultado. |
 | `PUT` | `/solicitacoes/{id}` | Substituir todos os dados de entrada e reanalisar. | `200 OK` com o resultado atualizado. |
 | `PATCH` | `/solicitacoes/{id}` | Atualizar apenas os campos informados e reanalisar. | `200 OK` com o resultado atualizado. |
 | `DELETE` | `/solicitacoes/{id}` | Excluir a solicitação e o resultado associado. | `204 No Content`, sem corpo. |
 
-### Listar com paginação
+### Listar com paginação e filtros
 
 A listagem recebe os parâmetros `page`, `size` e `sort` para definir a página, a quantidade de registros e a ordenação:
 
@@ -128,6 +128,23 @@ GET /solicitacoes?page=0&size=10&sort=id,asc
 O exemplo consulta a primeira página, com até 10 resultados ordenados pelo ID do resultado em ordem crescente. A numeração das páginas começa em zero.
 
 Sem parâmetros, `GET /solicitacoes` usa os valores definidos por `@PageableDefault`: `page=0`, `size=5` e `sort=id,asc`. O Spring recebe esses parâmetros em um `Pageable`, e o serviço consulta o repositório e converte os resultados para DTOs preservando os metadados da página.
+
+Os filtros são opcionais e podem ser usados separadamente ou em conjunto:
+
+| Parâmetro | Comportamento |
+| --- | --- |
+| `status` | Seleciona resultados com `APROVADA`, `REPROVADA` ou `ANALISE_MANUAL`. Use o nome exatamente como apresentado. |
+| `rendaMinima` | Seleciona solicitações com `rendaMensal` **maior ou igual** ao valor informado. Aceita zero e valores positivos; use ponto como separador decimal. |
+
+```http
+GET /solicitacoes?status=APROVADA
+GET /solicitacoes?rendaMinima=3000.00
+GET /solicitacoes?status=APROVADA&rendaMinima=3000.00&page=0&size=10&sort=id,asc
+```
+
+No último exemplo, os resultados devem atender aos dois filtros: aprovação e renda mensal de pelo menos R$ 3.000,00. O repositório combina as condições com `AND` e ignora os filtros ausentes. Sem filtros, a consulta lista todos os resultados. A renda usada no filtro pertence à solicitação associada ao resultado.
+
+`rendaMinima` negativa retorna `400 Bad Request` com os detalhes da validação. Um valor não numérico para a renda ou um status desconhecido também retorna `400 Bad Request`, pelo tratamento de conversão de tipos.
 
 O limite configurado em `application.properties` é de **100 registros por página**:
 
@@ -164,7 +181,7 @@ A resposta usa o contrato `PaginacaoResponseDTO<ResultadoResponseDTO>`. Exemplo 
 | `content` | Resultados da página consultada. |
 | `pagina` | Número da página, começando em zero. |
 | `tamanho` | Capacidade da página; pode ser maior que a quantidade de itens em `content`. |
-| `totalElementos` | Total de resultados cadastrados em todas as páginas. |
+| `totalElementos` | Total de resultados que atendem aos filtros em todas as páginas; sem filtros, total de resultados cadastrados. |
 | `totalPaginas` | Quantidade total de páginas da consulta. |
 | `primeira` | Indica se a página consultada é a primeira. |
 | `ultima` | Indica se não há uma próxima página. |
@@ -210,12 +227,14 @@ Os campos omitidos ou enviados como `null` mantêm seus valores atuais. Os valor
 
 ## Validação e tratamento global de exceções
 
-O `GlobalExceptionHandler` centraliza dois tratamentos, evitando repetir a montagem de respostas de erro em cada método do controller:
+O `GlobalExceptionHandler` centraliza quatro tratamentos, evitando repetir a montagem de respostas de erro em cada método do controller:
 
 | Exceção | Quando acontece | Resposta |
 | --- | --- | --- |
 | `SolicitacaoNaoEncontradaException` | O serviço não encontra a solicitação ou o resultado necessário para a operação. | `404 Not Found`, com a mensagem da exceção. |
 | `MethodArgumentNotValidException` | O corpo recebido falha nas validações acionadas por `@Valid`, como renda negativa ou campo obrigatório ausente. | `400 Bad Request`, com as mensagens agrupadas por campo. |
+| `MethodArgumentTypeMismatchException` | Um parâmetro não pode ser convertido para o tipo esperado, como `abc` no lugar de um ID do tipo `Long`. | `400 Bad Request`, com o nome e o valor do parâmetro inválido. |
+| `HandlerMethodValidationException` | Um parâmetro do controller viola uma restrição, como `rendaMinima=-1`. | Para parâmetros de entrada inválidos, `400 Bad Request`, com as mensagens agrupadas por parâmetro. |
 
 `@RestControllerAdvice` torna o tratamento compartilhado pelos controllers. Cada `@ExceptionHandler` seleciona o tipo de exceção que trata, e o `ResponseEntity` define o status HTTP e o `ErroResponseDTO` devolvido em JSON.
 
@@ -233,9 +252,39 @@ Exemplo de resposta para `rendaMensal` igual a zero:
 }
 ```
 
-O `timestamp` é preenchido no momento do erro. Quando há mais de uma mensagem para o mesmo campo, elas são unidas por `; `. Na resposta de solicitação não encontrada, `erros` é um objeto vazio (`{}`).
+O `timestamp` é preenchido no momento do erro. Quando há mais de uma mensagem para o mesmo campo, elas são unidas por `; `. Nas respostas de solicitação não encontrada e de tipo de argumento incompatível, `erros` é um objeto vazio (`{}`).
 
-O formato acima está implementado para essas duas exceções. Outras falhas, como JSON malformado ou erros de banco, não possuem tratamento personalizado nesse handler. A validação interna de `ResultadoAnalise` pode lançar `IllegalArgumentException`, que também não possui um handler específico.
+Exemplo de resposta para `GET /solicitacoes/abc`:
+
+```json
+{
+  "status": 400,
+  "erro": "Bad Request",
+  "mensagem": "Valor inválido para o parâmetro 'id': abc",
+  "timestamp": "2026-12-11T10:00:00",
+  "erros": {}
+}
+```
+
+Nesse caso, o Spring não consegue converter `abc` para `Long`, e a requisição é rejeitada antes de executar o método do controller. Um ID numérico válido cuja solicitação não existe segue o tratamento de `404 Not Found`.
+
+Exemplo de resposta para `GET /solicitacoes?rendaMinima=-1`:
+
+```json
+{
+  "status": 400,
+  "erro": "Bad Request",
+  "mensagem": "Erro na validação dos parâmetros",
+  "timestamp": "2026-12-15T10:00:00",
+  "erros": {
+    "rendaMinima": "A renda mínima não pode ser negativa"
+  }
+}
+```
+
+O tratamento de validação dos parâmetros preserva o status HTTP fornecido pela exceção e une múltiplas mensagens do mesmo parâmetro por `; `.
+
+O formato acima está implementado para essas quatro exceções. Outras falhas, como JSON malformado ou erros de banco, não possuem tratamento personalizado nesse handler. A validação interna de `ResultadoAnalise` pode lançar `IllegalArgumentException`, que também não possui um handler específico.
 
 ## Como executar
 

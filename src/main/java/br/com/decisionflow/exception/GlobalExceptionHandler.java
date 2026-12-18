@@ -6,9 +6,11 @@ import org.springframework.validation.FieldError;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 import java.time.LocalDateTime;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.stream.Collectors;
 
@@ -59,12 +61,15 @@ public class GlobalExceptionHandler {
                 .body(erro);
     }
 
+    // Tratar falhas na conversão de parâmetros, como um ID textual recebido no lugar de Long
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
-    public  ResponseEntity<ErroResponseDTO> tratarErroDeTipoDeArgumento(
+    public ResponseEntity<ErroResponseDTO> tratarErroDeTipoDeArgumento(
             MethodArgumentTypeMismatchException erro) {
 
+        // Indicar que o valor enviado na requisição é incompatível com o tipo esperado
         HttpStatus status = HttpStatus.BAD_REQUEST;
 
+        // Informar o nome e o valor do parâmetro inválido; erros fica vazio por não ser validação de campos do corpo
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                 .body(new ErroResponseDTO(
                         status.value(),
@@ -75,6 +80,40 @@ public class GlobalExceptionHandler {
                         Map.of()
                 ));
 
+    }
+
+    // Tratar restrições nos parâmetros do controller, como rendaMinima negativa
+    @ExceptionHandler(HandlerMethodValidationException.class)
+    public ResponseEntity<ErroResponseDTO> tratarValidacaoParametros(
+            HandlerMethodValidationException ex) {
+
+        // Agrupar por nome do parâmetro e unir com ponto e vírgula as violações do mesmo parâmetro
+        Map<String, String> erros = new HashMap<>();
+
+        ex.getParameterValidationResults().forEach(resultado ->
+                resultado.getResolvableErrors().forEach(erro ->
+                        erros.merge(
+                                resultado.getMethodParameter().getParameterName(),
+                                erro.getDefaultMessage(),
+                                (mensagem1, mensagem2) -> mensagem1 + "; " + mensagem2
+                        )
+                )
+        );
+
+        // Preservar o status da exceção: parâmetros de entrada inválidos geram HTTP 400
+        HttpStatus status = HttpStatus.valueOf(
+                ex.getStatusCode().value()
+        );
+
+        // Manter o contrato de erro da API, incluindo os detalhes dos parâmetros inválidos
+        return ResponseEntity.status(status)
+                .body(new ErroResponseDTO(
+                        status.value(),
+                        status.getReasonPhrase(),
+                        "Erro na validação dos parâmetros",
+                        LocalDateTime.now(),
+                        erros
+                ));
     }
 
 

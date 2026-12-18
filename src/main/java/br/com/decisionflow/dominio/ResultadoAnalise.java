@@ -30,10 +30,6 @@ public class ResultadoAnalise {
         // Validar o status e a justificativa antes de preencher o resultado
         validarDados(status, justificativa);
 
-        if(status == null){
-            throw new IllegalArgumentException("Argumentos invalidos");
-        }
-
         this.status = status;
         this.justificativa = justificativa;
         this.solicitacaoCredito = solicitacaoCredito;
