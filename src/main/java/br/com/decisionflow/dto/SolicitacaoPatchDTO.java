@@ -1,5 +1,6 @@
 package br.com.decisionflow.dto;
 
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 
 import java.math.BigDecimal;
@@ -7,11 +8,14 @@ import java.math.BigDecimal;
 // Dados opcionais da atualização parcial; valores nulos mantêm os dados atuais.
 public record SolicitacaoPatchDTO(
         @Positive(message = "A renda mensal deve ser maior que zero")
+        @NotNull(message = "Renda deve ter valor positivo")
         BigDecimal rendaMensal,
 
         @Positive(message = "O valor solicitado deve ser maior que zero")
+        @NotNull(message = "Valor solicitado deve ter valor positivo")
         BigDecimal valorSolicitado,
 
-        @Positive(message = "O prazo em meses deve ser maior que zero")
+        @NotNull(message = "Prazo em meses deve ter valor positivo")
+        @Positive(message = "Prazo em meses deve ser positivo")
         Integer prazoMeses) {
 }
