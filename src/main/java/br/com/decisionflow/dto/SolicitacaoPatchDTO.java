@@ -12,6 +12,6 @@ public record SolicitacaoPatchDTO(
         @Positive(message = "O valor solicitado deve ser maior que zero")
         BigDecimal valorSolicitado,
 
-        @NotNull(message = "Prazo em meses deve ter valor positivo")
+        @Positive(message = "Prazo em meses deve ser positivo")
         Integer prazoMeses) {
 }
