@@ -13,12 +13,12 @@ public class MotorDeDecisao {
 
     public ResultadoAnalise analise(SolicitacaoCredito solicitacaoCredito) {
 
-        // Obter os dados da solicitação
+        // A reprovação tem prioridade quando um critério indica análise manual e o outro indica reprovação.
         BigDecimal valorSolicitado = solicitacaoCredito.getValorSolicitado();
         BigDecimal rendaMensal = solicitacaoCredito.getRendaMensal();
         int prazoMeses = solicitacaoCredito.getPrazoMeses();
 
-        // Calcular a parcela sem juros, arredondando para duas casas decimais
+        // As comparações usam a parcela sem juros já arredondada para centavos.
         BigDecimal valorParcelaMensal = valorSolicitado
                 .divide(BigDecimal.valueOf(prazoMeses), 2, RoundingMode.HALF_UP);
 
@@ -27,7 +27,7 @@ public class MotorDeDecisao {
 
         BigDecimal limiteParcelaReprovacao = rendaMensal.multiply(new BigDecimal("0.50"));
 
-        // Reprovar se o crédito ou a parcela ultrapassar seu limite
+        // Atingir exatamente um limite de reprovação ainda permite a análise manual.
         if(valorSolicitado.compareTo(limiteCreditoReprovacao) > 0
                 || valorParcelaMensal.compareTo(limiteParcelaReprovacao) > 0){
 

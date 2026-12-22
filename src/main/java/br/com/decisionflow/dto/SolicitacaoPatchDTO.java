@@ -5,7 +5,7 @@ import jakarta.validation.constraints.Positive;
 
 import java.math.BigDecimal;
 
-// Dados opcionais da atualização parcial; valores nulos mantêm os dados atuais.
+// O domínio aceita alterações parciais, mas @NotNull exige os três campos no PATCH.
 public record SolicitacaoPatchDTO(
         @Positive(message = "A renda mensal deve ser maior que zero")
         @NotNull(message = "Renda deve ter valor positivo")

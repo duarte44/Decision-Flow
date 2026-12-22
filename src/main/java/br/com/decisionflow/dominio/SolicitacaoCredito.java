@@ -72,7 +72,7 @@ public class SolicitacaoCredito {
             BigDecimal valorSolicitado,
             Integer prazoMeses) {
 
-        // Manter os valores atuais dos campos que não foram informados
+        // Substituir os nulos pelos valores atuais antes de validar o conjunto completo.
         atualizarDados(
                 rendaMensal != null ? rendaMensal : this.rendaMensal,
                 valorSolicitado != null ? valorSolicitado : this.valorSolicitado,

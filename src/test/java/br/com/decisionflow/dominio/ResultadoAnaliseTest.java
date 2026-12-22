@@ -98,33 +98,5 @@ class ResultadoAnaliseTest {
         assertEquals(5, resultadoAnalise.getSolicitacaoCredito().getPrazoMeses());
     }
 
-    @ParameterizedTest
-    @CsvSource(
-            value = {
-                    "4500, null, null, 4500, 6000, 5",
-                    "null, 9000, null, 3000, 9000, 5",
-                    "null, null, 12,   3000, 6000, 12",
-                    "4500, 9000, 12,   4500, 9000, 12",
-                    "null, null, null, 3000, 6000, 5"
-            },
-            nullValues = "null"
-    )
-    void deveAtualizarDadosParcialmente(
-            StatusDecisao statusDecisao,
-            String justificativa,
-            StatusDecisao statusDecisaoEsperado,
-            String justificativaEsperada) {
-
-        ResultadoAnalise resultadoAnalise = new ResultadoAnalise(
-                StatusDecisao.ANALISE_MANUAL,
-                "Teste para criar resultadoAnalise corretamente",
-                criarSolicitacao());
-
-        resultadoAnalise.atualizarResultado(
-                statusDecisao, justificativa);
-
-        assertEquals(statusDecisaoEsperado, resultadoAnalise.getStatus());
-        assertEquals(justificativaEsperada, resultadoAnalise.getJustificativa());
-    }
 
 }

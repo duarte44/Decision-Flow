@@ -66,16 +66,36 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErroResponseDTO> tratarErroDeTipoDeArgumento(
             MethodArgumentTypeMismatchException erro) {
 
-        // Indicar que o valor enviado na requisição é incompatível com o tipo esperado
+        // O erro de entrada corresponde ao status HTTP 400.
         HttpStatus status = HttpStatus.BAD_REQUEST;
 
-        // Informar o nome e o valor do parâmetro inválido; erros fica vazio por não ser validação de campos do corpo
+        // A mensagem geral descreve a falha. O mapa de erros por campo fica vazio.
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                 .body(new ErroResponseDTO(
                         status.value(),
                         status.getReasonPhrase(),
                         "Valor inválido para o parâmetro '%s': %s"
                                 .formatted(erro.getName(), erro.getValue()),
+                        LocalDateTime.now(),
+                        Map.of()
+                ));
+
+    }
+
+    // Tratar argumentos inválidos, como os rejeitados pelas validações de domínio.
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity<ErroResponseDTO> tratarErroDeArgumento(
+            IllegalArgumentException erro) {
+
+        // O erro de entrada corresponde ao status HTTP 400.
+        HttpStatus status = HttpStatus.BAD_REQUEST;
+
+        // A mensagem geral descreve a falha. O mapa de erros por campo fica vazio.
+        return ResponseEntity.status(status)
+                .body(new ErroResponseDTO(
+                        status.value(),
+                        status.getReasonPhrase(),
+                        erro.getMessage(),
                         LocalDateTime.now(),
                         Map.of()
                 ));
