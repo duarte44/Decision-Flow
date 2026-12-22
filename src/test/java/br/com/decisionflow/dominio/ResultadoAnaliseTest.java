@@ -19,15 +19,6 @@ class ResultadoAnaliseTest {
         );
     }
 
-    // Criar um resultado de análise válido para reaproveitar nos testes
-    private ResultadoAnalise resultadoAnalise() {
-        return new ResultadoAnalise(
-                StatusDecisao.ANALISE_MANUAL,
-                "teste de status null",
-                criarSolicitacao()
-        );
-    }
-
     @Test
     void deveLancarExcecaoComStatusNulo() {
         // Garantir que o construtor rejeite um resultado sem status
@@ -54,22 +45,24 @@ class ResultadoAnaliseTest {
     @ParameterizedTest
     @CsvSource(
             value = {
-            "ANALISE_MANUAL, null",
-            "null, teste atualizar erro"
+                    "ANALISE_MANUAL, null",
+                    "null, teste atualizar erro",
+                    "ANALISE_MANUAL, ''",
+                    "ANALISE_MANUAL, '   '"
             },
             nullValues = "null")
-    void erroAoAtualizarResultadoAnalise(StatusDecisao statusDecisao, String justificativa) {
+    void naoDeveAtualizarResultadoComDadosInvalidos(StatusDecisao statusDecisao, String justificativa) {
         // Usar o construtor vazio (do JPA) para testar apenas a validação da atualização
-        ResultadoAnalise CriarResultadoAnalise = new ResultadoAnalise();
+        ResultadoAnalise resultado = new ResultadoAnalise();
 
         assertThrows(IllegalArgumentException.class, () ->
-                CriarResultadoAnalise.atualizarResultado(statusDecisao, justificativa));
+                resultado.atualizarResultado(statusDecisao, justificativa));
 
     }
 
 
     @Test
-    void AtualizarDados() {
+    void deveAtualizarResultadoComDadosValidos() {
         // Criar um resultado inicial em análise manual
 
         ResultadoAnalise resultadoAnalise = new ResultadoAnalise(
@@ -82,12 +75,12 @@ class ResultadoAnaliseTest {
                 "Teste para atualizarDados corretamente");
 
         // Verificar se o status e a justificativa foram substituídos
-        assertEquals(resultadoAnalise.getStatus(), StatusDecisao.APROVADA);
-        assertEquals(resultadoAnalise.getJustificativa(), "Teste para atualizarDados corretamente");
+        assertEquals(StatusDecisao.APROVADA, resultadoAnalise.getStatus());
+        assertEquals("Teste para atualizarDados corretamente", resultadoAnalise.getJustificativa());
     }
 
     @Test
-    void CriarResultadoAnalise() {
+    void deveCriarResultadoAnaliseComDadosValidos() {
         // Criar um resultado com dados válidos
 
         ResultadoAnalise resultadoAnalise = new ResultadoAnalise(
@@ -96,13 +89,42 @@ class ResultadoAnaliseTest {
                 criarSolicitacao());
 
         // Verificar se os dados do resultado foram preenchidos
-        assertEquals(resultadoAnalise.getStatus(), StatusDecisao.ANALISE_MANUAL);
-        assertEquals(resultadoAnalise.getJustificativa(), "Teste para criar resultadoAnalise corretamente");
+        assertEquals(StatusDecisao.ANALISE_MANUAL, resultadoAnalise.getStatus());
+        assertEquals("Teste para criar resultadoAnalise corretamente", resultadoAnalise.getJustificativa());
 
         // Verificar se a solicitação vinculada é a mesma informada na criação
-        assertEquals(resultadoAnalise.getSolicitacaoCredito().getRendaMensal(), new BigDecimal("3000"));
-        assertEquals(resultadoAnalise.getSolicitacaoCredito().getValorSolicitado(), new BigDecimal("6000"));
-        assertEquals(resultadoAnalise.getSolicitacaoCredito().getPrazoMeses(), 5);
+        assertEquals(new BigDecimal("3000"), resultadoAnalise.getSolicitacaoCredito().getRendaMensal());
+        assertEquals(new BigDecimal("6000"), resultadoAnalise.getSolicitacaoCredito().getValorSolicitado());
+        assertEquals(5, resultadoAnalise.getSolicitacaoCredito().getPrazoMeses());
+    }
+
+    @ParameterizedTest
+    @CsvSource(
+            value = {
+                    "4500, null, null, 4500, 6000, 5",
+                    "null, 9000, null, 3000, 9000, 5",
+                    "null, null, 12,   3000, 6000, 12",
+                    "4500, 9000, 12,   4500, 9000, 12",
+                    "null, null, null, 3000, 6000, 5"
+            },
+            nullValues = "null"
+    )
+    void deveAtualizarDadosParcialmente(
+            StatusDecisao statusDecisao,
+            String justificativa,
+            StatusDecisao statusDecisaoEsperado,
+            String justificativaEsperada) {
+
+        ResultadoAnalise resultadoAnalise = new ResultadoAnalise(
+                StatusDecisao.ANALISE_MANUAL,
+                "Teste para criar resultadoAnalise corretamente",
+                criarSolicitacao());
+
+        resultadoAnalise.atualizarResultado(
+                statusDecisao, justificativa);
+
+        assertEquals(statusDecisaoEsperado, resultadoAnalise.getStatus());
+        assertEquals(justificativaEsperada, resultadoAnalise.getJustificativa());
     }
 
 }

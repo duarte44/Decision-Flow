@@ -20,7 +20,7 @@ class MotorDeDecisaoTest {
     @CsvSource({
             "3000, 6000, 12, APROVADA, Solicitação aprovada",          // Crédito e parcela bem abaixo dos limites
             "3000, 12000, 20, APROVADA, Solicitação aprovada",         // Crédito igual ao limite de 4x a renda
-            "3000, 9000, 12, APROVADA, Solicitação aprovada",          // Crédito e parcela dentro dos limites
+            "3000, 9000, 10, APROVADA, Solicitação aprovada",         // Crédito e parcela dentro dos limites
             "3500, 15000, 24, ANALISE_MANUAL, Analise Manual",         // Crédito acima de 4x a renda
             "3000, 18000, 12, ANALISE_MANUAL, Analise Manual",         // Crédito e parcela iguais aos limites de reprovação
             "3000, 9000, 9, ANALISE_MANUAL, Analise Manual",           // Parcela acima de 30% da renda

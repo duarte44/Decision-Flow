@@ -86,7 +86,7 @@ class SolicitacaoCreditoTest {
     }
 
     @Test
-    void naoDevePermitirValorNegativo() {
+    void naoDevePermitirRendaNegativa() {
         // Garantir que o construtor rejeite valores negativos (renda negativa)
         assertThrows(IllegalArgumentException.class,
                 () -> new SolicitacaoCredito(
@@ -121,6 +121,13 @@ class SolicitacaoCreditoTest {
         SolicitacaoCredito solicitacao = criarSolicitacao();
 
         assertThrows(IllegalArgumentException.class,
+                () -> new SolicitacaoCredito(
+                        rendaMensal,
+                        valorSolicitado,
+                        prazoMeses
+                ));
+
+        assertThrows(IllegalArgumentException.class,
                 () -> solicitacao.atualizarDados(
                         rendaMensal,
                         valorSolicitado,
@@ -149,5 +156,34 @@ class SolicitacaoCreditoTest {
     }
 
 
+    @ParameterizedTest
+    @CsvSource(
+            value = {
+                    "4500, null, null, 4500, 6000, 5",
+                    "null, 9000, null, 3000, 9000, 5",
+                    "null, null, 12,   3000, 6000, 12",
+                    "4500, 9000, 12,   4500, 9000, 12",
+                    "null, null, null, 3000, 6000, 5"
+            },
+            nullValues = "null"
+    )
+    void deveAtualizarDadosParcialmente(
+            BigDecimal rendaMensal,
+            BigDecimal valorSolicitado,
+            Integer prazoMeses,
+            BigDecimal rendaEsperada,
+            BigDecimal valorEsperado,
+            Integer prazoEsperado) {
 
-}
+        SolicitacaoCredito solicitacao = criarSolicitacao();
+
+        solicitacao.atualizarDadosParcialmente(
+                rendaMensal, valorSolicitado, prazoMeses);
+
+        assertEquals(rendaEsperada, solicitacao.getRendaMensal());
+        assertEquals(valorEsperado, solicitacao.getValorSolicitado());
+        assertEquals(prazoEsperado, solicitacao.getPrazoMeses());
+    }
+
+
+    }
