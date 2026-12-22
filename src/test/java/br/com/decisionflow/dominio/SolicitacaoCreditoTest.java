@@ -11,6 +11,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class SolicitacaoCreditoTest {
 
+    // Criar uma solicitação válida para reaproveitar nos testes
     private SolicitacaoCredito criarSolicitacao() {
         return new SolicitacaoCredito(
                 new BigDecimal("3000"),
@@ -21,12 +22,14 @@ class SolicitacaoCreditoTest {
 
     @Test
     void deveCriarSolicitacaoComDadosValidos() {
+        // Criar uma solicitação com renda, valor e prazo válidos
         SolicitacaoCredito solicitacao = new SolicitacaoCredito(
                 new BigDecimal("3000"),
                 new BigDecimal("6000"),
                 5
         );
 
+        // Verificar se os dados informados foram preenchidos
         assertEquals(new BigDecimal("3000"), solicitacao.getRendaMensal());
         assertEquals(new BigDecimal("6000"), solicitacao.getValorSolicitado());
         assertEquals(5, solicitacao.getPrazoMeses());
@@ -34,6 +37,7 @@ class SolicitacaoCreditoTest {
 
     @Test
     void naoDeveCriarSolicitacaoComDadosInvalidos() {
+        // Garantir que o construtor rejeite dados inválidos (valor solicitado zerado)
         assertThrows(IllegalArgumentException.class, () -> new SolicitacaoCredito(
                 new BigDecimal("3000"),
                 BigDecimal.ZERO,
@@ -44,24 +48,28 @@ class SolicitacaoCreditoTest {
 
     @Test
     void naoDevePermitirPrazoZero() {
+        // Garantir que o construtor rejeite prazo zero
         assertThrows(IllegalArgumentException.class,
                 () -> new SolicitacaoCredito(new BigDecimal("3000"), new BigDecimal("6000"), 0));
     }
 
     @Test
     void naoDevePermitirValorSolicitadoZero() {
+        // Garantir que o construtor rejeite valor solicitado zero
         assertThrows(IllegalArgumentException.class,
                 () -> new SolicitacaoCredito(new BigDecimal("3000"), BigDecimal.ZERO, 5));
     }
 
     @Test
     void naoDevePermitirRendaZero() {
+        // Garantir que o construtor rejeite renda zero
         assertThrows(IllegalArgumentException.class,
                 () -> new SolicitacaoCredito(BigDecimal.ZERO, new BigDecimal("3000"), 5));
     }
 
     @Test
     void naoDevePermitirRendaNula() {
+        // Garantir que o construtor rejeite renda nula
         assertThrows(IllegalArgumentException.class,
                 () -> new SolicitacaoCredito(
                         null,
@@ -70,6 +78,7 @@ class SolicitacaoCreditoTest {
 
     @Test
     void naoDevePermitirValorSolicitadoNulo() {
+        // Garantir que o construtor rejeite valor solicitado nulo
         assertThrows(IllegalArgumentException.class,
                 () -> new SolicitacaoCredito(
                         new BigDecimal("3000"),
@@ -78,6 +87,7 @@ class SolicitacaoCreditoTest {
 
     @Test
     void naoDevePermitirValorNegativo() {
+        // Garantir que o construtor rejeite valores negativos (renda negativa)
         assertThrows(IllegalArgumentException.class,
                 () -> new SolicitacaoCredito(
                         new BigDecimal("-3000"),
@@ -85,6 +95,8 @@ class SolicitacaoCreditoTest {
     }
 
 
+    // Testar cada campo inválido na atualização: valor zero, nulo ou negativo
+    // Cada linha: renda, valor solicitado, prazo (nullValues converte o texto "null" em null)
     @ParameterizedTest
     @CsvSource(
             value = {
@@ -105,6 +117,7 @@ class SolicitacaoCreditoTest {
             BigDecimal valorSolicitado,
             Integer prazoMeses) {
 
+        // Partir de uma solicitação válida e tentar atualizá-la com dados inválidos
         SolicitacaoCredito solicitacao = criarSolicitacao();
 
         assertThrows(IllegalArgumentException.class,
@@ -117,15 +130,19 @@ class SolicitacaoCreditoTest {
 
     @Test
     void deveAtualizarDadosValidos() {
+        // Criar uma solicitação inicial válida
         SolicitacaoCredito solicitacao = new SolicitacaoCredito(
                 new BigDecimal("3000"),
                 new BigDecimal("6000"),
                 5
         );
+
+        // Atualizar a solicitação com novos dados válidos
         solicitacao.atualizarDados(new BigDecimal("12000"),
                 new BigDecimal("9000"),
                 7);
 
+        // Verificar se os novos dados substituíram os anteriores
         assertEquals(new BigDecimal("12000"), solicitacao.getRendaMensal());
         assertEquals(new BigDecimal("9000"), solicitacao.getValorSolicitado());
         assertEquals(7, solicitacao.getPrazoMeses());
