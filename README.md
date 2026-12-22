@@ -20,10 +20,10 @@ O projeto usa **Java 21**, **Spring Boot 4.2.0**, conforme declarado no `pom.xml
 | JPA e Hibernate | `@Entity`, `@Table`, `@Id` e `@GeneratedValue` mapeiam as entidades para o banco. `@OneToOne` representa a relação entre solicitação e resultado. |
 | Transações | `@Transactional`, do Jakarta Transactions, delimita as operações de criação, atualização e exclusão no serviço. O gerenciamento transacional do Spring integra essas operações à persistência. |
 | Spring Boot Validation | `@Valid` aciona a validação dos DTOs recebidos. `@NotNull` exige os campos obrigatórios e `@Positive` exige valores maiores que zero. No parâmetro `rendaMinima`, `@PositiveOrZero` aceita zero e valores positivos. |
-| Exceções globais | `@RestControllerAdvice` e `@ExceptionHandler` centralizam as respostas para solicitações não encontradas e erros de validação. `ResponseEntity` define o status HTTP e o corpo da resposta. |
+| Exceções globais | `@RestControllerAdvice` e `@ExceptionHandler` centralizam as respostas para solicitações não encontradas, erros de validação e argumentos inválidos. `ResponseEntity` define o status HTTP e o corpo da resposta. |
 | PostgreSQL | Armazena solicitações e resultados por meio do driver JDBC declarado no projeto. |
 | Spring Boot DevTools | Dependência de apoio ao desenvolvimento, com recursos como reinicialização da aplicação durante alterações. |
-| Testes | JUnit e `@SpringBootTest` são usados no teste de carregamento do contexto da aplicação. |
+| Testes | JUnit executa os testes unitários e parametrizados, e Mockito simula as dependências do serviço e do controller. `@WebMvcTest` e `MockMvc` testam a camada web, e `@SpringBootTest` verifica o carregamento do contexto da aplicação. |
 
 Os DTOs são `records` Java e definem os dados de entrada e saída da API. Os cálculos monetários usam `BigDecimal`, e `StatusDecisao` é um `enum` com os três resultados possíveis.
 
@@ -227,7 +227,7 @@ Os campos omitidos ou enviados como `null` mantêm seus valores atuais. Os valor
 
 ## Validação e tratamento global de exceções
 
-O `GlobalExceptionHandler` centraliza quatro tratamentos, evitando repetir a montagem de respostas de erro em cada método do controller:
+O `GlobalExceptionHandler` centraliza cinco tratamentos, evitando repetir a montagem de respostas de erro em cada método do controller:
 
 | Exceção | Quando acontece | Resposta |
 | --- | --- | --- |
@@ -235,6 +235,7 @@ O `GlobalExceptionHandler` centraliza quatro tratamentos, evitando repetir a mon
 | `MethodArgumentNotValidException` | O corpo recebido falha nas validações acionadas por `@Valid`, como renda negativa ou campo obrigatório ausente. | `400 Bad Request`, com as mensagens agrupadas por campo. |
 | `MethodArgumentTypeMismatchException` | Um parâmetro não pode ser convertido para o tipo esperado, como `abc` no lugar de um ID do tipo `Long`. | `400 Bad Request`, com o nome e o valor do parâmetro inválido. |
 | `HandlerMethodValidationException` | Um parâmetro do controller viola uma restrição, como `rendaMinima=-1`. | Para parâmetros de entrada inválidos, `400 Bad Request`, com as mensagens agrupadas por parâmetro. |
+| `IllegalArgumentException` | Um argumento é rejeitado durante a operação, como nas validações internas de `SolicitacaoCredito` e `ResultadoAnalise`. | `400 Bad Request`, com a mensagem da exceção. |
 
 `@RestControllerAdvice` torna o tratamento compartilhado pelos controllers. Cada `@ExceptionHandler` seleciona o tipo de exceção que trata, e o `ResponseEntity` define o status HTTP e o `ErroResponseDTO` devolvido em JSON.
 
@@ -252,7 +253,7 @@ Exemplo de resposta para `rendaMensal` igual a zero:
 }
 ```
 
-O `timestamp` é preenchido no momento do erro. Quando há mais de uma mensagem para o mesmo campo, elas são unidas por `; `. Nas respostas de solicitação não encontrada e de tipo de argumento incompatível, `erros` é um objeto vazio (`{}`).
+O `timestamp` é preenchido no momento do erro. Quando há mais de uma mensagem para o mesmo campo, elas são unidas por `; `. Nas respostas de solicitação não encontrada, de tipo de argumento incompatível e de argumento inválido, `erros` é um objeto vazio (`{}`).
 
 Exemplo de resposta para `GET /solicitacoes/abc`:
 
@@ -284,7 +285,9 @@ Exemplo de resposta para `GET /solicitacoes?rendaMinima=-1`:
 
 O tratamento de validação dos parâmetros preserva o status HTTP fornecido pela exceção e une múltiplas mensagens do mesmo parâmetro por `; `.
 
-O formato acima está implementado para essas quatro exceções. Outras falhas, como JSON malformado ou erros de banco, não possuem tratamento personalizado nesse handler. A validação interna de `ResultadoAnalise` pode lançar `IllegalArgumentException`, que também não possui um handler específico.
+O formato acima está implementado para essas cinco exceções. Outras falhas, como JSON malformado ou erros de banco, não possuem tratamento personalizado nesse handler.
+
+As entidades também validam seus dados: `SolicitacaoCredito` exige renda, valor e prazo maiores que zero, e `ResultadoAnalise` exige status e justificativa preenchida. Nas requisições da API, a validação dos DTOs acontece primeiro; a do domínio protege as entidades mesmo quando são criadas ou alteradas fora do controller.
 
 ## Como executar
 
@@ -322,9 +325,7 @@ export DB_PASSWORD='sua_senha'
 
 No IntelliJ IDEA, importe o `pom.xml`, selecione o JDK 21 e configure essas mesmas variáveis na configuração de execução de `DecisionflowApplication`.
 
-O projeto configura `spring.jpa.hibernate.ddl-auto=update` para atualizar a estrutura das tabelas e `spring.jpa.show-sql=true` para exibir SQL. O banco precisa existir antes da inicialização.
-
-O arquivo de configuração também contém `hibernate.dialect=org.hibernate.dialect.HSQLDialect`, uma referência a HSQLDB que diverge do PostgreSQL definido na conexão. Essa linha não é a propriedade usual de configuração do dialeto via Spring Boot; está registrada aqui como uma inconsistência da configuração atual.
+O projeto configura `spring.jpa.hibernate.ddl-auto=update` para atualizar a estrutura das tabelas e `spring.jpa.show-sql=true`, com `hibernate.format_sql=true`, para exibir o SQL formatado. `server.error.include-stacktrace=never` evita expor o stack trace nas respostas de erro. O banco precisa existir antes da inicialização.
 
 ### Testar uma requisição no PowerShell
 
@@ -345,14 +346,37 @@ Invoke-RestMethod -Method Post `
 
 ## Testes existentes
 
-`DecisionflowApplicationTests` possui um teste com `@SpringBootTest` para verificar o carregamento do contexto. Ele utiliza a configuração da aplicação, portanto precisa das variáveis de ambiente e do PostgreSQL acessível.
+Os testes ficam em `src/test/java/br/com/decisionflow`:
 
-Para executar no Windows:
+| Classe | Tipo | O que verifica |
+| --- | --- | --- |
+| `dominio/SolicitacaoCreditoTest` | Unitário | Criação, atualização completa e atualização parcial da solicitação, com dados válidos e inválidos. |
+| `dominio/ResultadoAnaliseTest` | Unitário | Criação e atualização do resultado, rejeitando status nulo e justificativa nula ou em branco. |
+| `service/MotorDeDecisaoTest` | Unitário, parametrizado | Status e justificativa de cada regra do motor, incluindo valores nos limites e logo acima deles. |
+| `service/SolicitacaoServiceTest` | Unitário, com Mockito | Criação, consulta, listagem com filtros e paginação, atualização completa e parcial, exclusão e cenários de erro do serviço. |
+| `controller/SolicitacaoControllerTest` | Camada web, com `@WebMvcTest` | Criação válida (`200`), renda zero, ID inválido e renda mínima negativa (`400`), solicitação inexistente (`404`) e exclusão (`204`). |
+| `DecisionflowApplicationTests` | Integração | Carregamento do contexto da aplicação com `@SpringBootTest`. |
+
+Os testes unitários não precisam do Spring nem do banco de dados. Em `SolicitacaoServiceTest`, os repositórios e o motor são mocks.
+
+`SolicitacaoControllerTest` carrega apenas a camada web do Spring, com o serviço substituído por um mock (`@MockitoBean`). As requisições são simuladas com `MockMvc`, sem iniciar um servidor nem acessar o banco, e passam pela validação e pelo `GlobalExceptionHandler`.
+
+Os testes do serviço e do controller seguem o padrão AAA (*Arrange, Act, Assert*): preparar o cenário, executar a ação e verificar o resultado. Nos testes de exceção do serviço, a execução e a verificação ficam juntas no `assertThrows`.
+
+`DecisionflowApplicationTests` utiliza a configuração da aplicação, portanto precisa das variáveis de ambiente e do PostgreSQL acessível.
+
+Para executar todos os testes no Windows:
 
 ```powershell
 .\mvnw.cmd test
 ```
 
-No Linux ou macOS, use `./mvnw test`.
+Para executar os testes unitários e da camada web, sem banco de dados:
 
-Ainda não há testes automatizados específicos para as regras do motor ou os endpoints. A tabela de exemplos desta documentação apresenta os resultados esperados pelas regras atuais e pode orientar a verificação desses cenários.
+```powershell
+.\mvnw.cmd test "-Dtest=!DecisionflowApplicationTests"
+```
+
+No Linux ou macOS, use `./mvnw test` e `./mvnw test '-Dtest=!DecisionflowApplicationTests'`.
+
+Ainda não há testes automatizados para `PUT`, `PATCH`, listagem e consulta com sucesso na camada web, o tratamento de `IllegalArgumentException` no handler, as consultas dos repositórios e a exclusão em cascata no banco.

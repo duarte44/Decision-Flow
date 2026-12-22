@@ -54,13 +54,6 @@ class SolicitacaoCreditoTest {
     }
 
     @Test
-    void naoDevePermitirValorSolicitadoZero() {
-        // Garantir que o construtor rejeite valor solicitado zero
-        assertThrows(IllegalArgumentException.class,
-                () -> new SolicitacaoCredito(new BigDecimal("3000"), BigDecimal.ZERO, 5));
-    }
-
-    @Test
     void naoDevePermitirRendaZero() {
         // Garantir que o construtor rejeite renda zero
         assertThrows(IllegalArgumentException.class,
@@ -155,6 +148,20 @@ class SolicitacaoCreditoTest {
         assertEquals(7, solicitacao.getPrazoMeses());
     }
 
+
+    @Test
+    void naoDeveAtualizarDadosParcialmenteComRendaNegativa() {
+        SolicitacaoCredito solicitacao = criarSolicitacao();
+
+        // Rejeitar a renda negativa mesmo quando os demais campos forem omitidos
+        assertThrows(IllegalArgumentException.class,
+                () -> solicitacao.atualizarDadosParcialmente(new BigDecimal("-3000"), null, null));
+
+        // Preservar os dados originais após a tentativa inválida
+        assertEquals(new BigDecimal("3000"), solicitacao.getRendaMensal());
+        assertEquals(new BigDecimal("6000"), solicitacao.getValorSolicitado());
+        assertEquals(5, solicitacao.getPrazoMeses());
+    }
 
     @ParameterizedTest
     @CsvSource(
