@@ -31,10 +31,13 @@ class MotorDeDecisaoTest {
 
     })
     void deveDecidirConformeAsRegras(BigDecimal renda, BigDecimal valor, int prazo, StatusDecisao esperado, String justificativa) {
-        // Criar a solicitação e submetê-la ao motor de decisão
+        // Arrange
         var solicitacao = new SolicitacaoCredito(renda, valor, prazo);
+
+        // Act
         var resultado = this.motor.analise(solicitacao);
 
+        // Assert
         // Verificar se o status e a justificativa correspondem à regra aplicada
         assertEquals(esperado, resultado.getStatus());
         assertEquals(justificativa, resultado.getJustificativa());

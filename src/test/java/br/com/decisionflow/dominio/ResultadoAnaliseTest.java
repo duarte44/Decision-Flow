@@ -21,23 +21,35 @@ class ResultadoAnaliseTest {
 
     @Test
     void deveLancarExcecaoComStatusNulo() {
+        // Arrange
+        SolicitacaoCredito solicitacao = criarSolicitacao();
+
+        // Act & Assert
         // Garantir que o construtor rejeite um resultado sem status
         assertThrows(IllegalArgumentException.class, () ->
-                new ResultadoAnalise(null, "teste de status null", criarSolicitacao()));
+                new ResultadoAnalise(null, "teste de status null", solicitacao));
     }
 
     @Test
     void deveLancarExcecaoComJustificativaNula() {
+        // Arrange
+        SolicitacaoCredito solicitacao = criarSolicitacao();
+
+        // Act & Assert
         // Garantir que o construtor rejeite um resultado sem justificativa
         assertThrows(IllegalArgumentException.class, () ->
-                new ResultadoAnalise(StatusDecisao.ANALISE_MANUAL, null, criarSolicitacao()));
+                new ResultadoAnalise(StatusDecisao.ANALISE_MANUAL, null, solicitacao));
     }
 
     @Test
     void deveLancarExcecaoComJustificativaEmBranco() {
+        // Arrange
+        SolicitacaoCredito solicitacao = criarSolicitacao();
+
+        // Act & Assert
         // Garantir que o construtor rejeite uma justificativa vazia
         assertThrows(IllegalArgumentException.class, () ->
-                new ResultadoAnalise(StatusDecisao.ANALISE_MANUAL, "", criarSolicitacao()));
+                new ResultadoAnalise(StatusDecisao.ANALISE_MANUAL, "", solicitacao));
     }
 
     // Testar cada combinação inválida: justificativa nula e status nulo
@@ -52,9 +64,11 @@ class ResultadoAnaliseTest {
             },
             nullValues = "null")
     void naoDeveAtualizarResultadoComDadosInvalidos(StatusDecisao statusDecisao, String justificativa) {
+        // Arrange
         // Usar o construtor vazio (do JPA) para testar apenas a validação da atualização
         ResultadoAnalise resultado = new ResultadoAnalise();
 
+        // Act & Assert
         assertThrows(IllegalArgumentException.class, () ->
                 resultado.atualizarResultado(statusDecisao, justificativa));
 
@@ -63,17 +77,18 @@ class ResultadoAnaliseTest {
 
     @Test
     void deveAtualizarResultadoComDadosValidos() {
+        // Arrange
         // Criar um resultado inicial em análise manual
-
         ResultadoAnalise resultadoAnalise = new ResultadoAnalise(
                 StatusDecisao.ANALISE_MANUAL,
                 "teste de status null",
                 criarSolicitacao());
 
-        // Atualizar o resultado com dados válidos
+        // Act
         resultadoAnalise.atualizarResultado(StatusDecisao.APROVADA,
                 "Teste para atualizarDados corretamente");
 
+        // Assert
         // Verificar se o status e a justificativa foram substituídos
         assertEquals(StatusDecisao.APROVADA, resultadoAnalise.getStatus());
         assertEquals("Teste para atualizarDados corretamente", resultadoAnalise.getJustificativa());
@@ -81,13 +96,16 @@ class ResultadoAnaliseTest {
 
     @Test
     void deveCriarResultadoAnaliseComDadosValidos() {
-        // Criar um resultado com dados válidos
+        // Arrange
+        SolicitacaoCredito solicitacao = criarSolicitacao();
 
+        // Act
         ResultadoAnalise resultadoAnalise = new ResultadoAnalise(
                 StatusDecisao.ANALISE_MANUAL,
                 "Teste para criar resultadoAnalise corretamente",
-                criarSolicitacao());
+                solicitacao);
 
+        // Assert
         // Verificar se os dados do resultado foram preenchidos
         assertEquals(StatusDecisao.ANALISE_MANUAL, resultadoAnalise.getStatus());
         assertEquals("Teste para criar resultadoAnalise corretamente", resultadoAnalise.getJustificativa());

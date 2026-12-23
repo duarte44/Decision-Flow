@@ -22,13 +22,15 @@ class SolicitacaoCreditoTest {
 
     @Test
     void deveCriarSolicitacaoComDadosValidos() {
-        // Criar uma solicitação com renda, valor e prazo válidos
-        SolicitacaoCredito solicitacao = new SolicitacaoCredito(
-                new BigDecimal("3000"),
-                new BigDecimal("6000"),
-                5
-        );
+        // Arrange
+        BigDecimal rendaMensal = new BigDecimal("3000");
+        BigDecimal valorSolicitado = new BigDecimal("6000");
+        Integer prazoMeses = 5;
 
+        // Act
+        SolicitacaoCredito solicitacao = new SolicitacaoCredito(rendaMensal, valorSolicitado, prazoMeses);
+
+        // Assert
         // Verificar se os dados informados foram preenchidos
         assertEquals(new BigDecimal("3000"), solicitacao.getRendaMensal());
         assertEquals(new BigDecimal("6000"), solicitacao.getValorSolicitado());
@@ -37,6 +39,7 @@ class SolicitacaoCreditoTest {
 
     @Test
     void naoDeveCriarSolicitacaoComDadosInvalidos() {
+        // Act & Assert
         // Garantir que o construtor rejeite dados inválidos (valor solicitado zerado)
         assertThrows(IllegalArgumentException.class, () -> new SolicitacaoCredito(
                 new BigDecimal("3000"),
@@ -48,6 +51,7 @@ class SolicitacaoCreditoTest {
 
     @Test
     void naoDevePermitirPrazoZero() {
+        // Act & Assert
         // Garantir que o construtor rejeite prazo zero
         assertThrows(IllegalArgumentException.class,
                 () -> new SolicitacaoCredito(new BigDecimal("3000"), new BigDecimal("6000"), 0));
@@ -55,6 +59,7 @@ class SolicitacaoCreditoTest {
 
     @Test
     void naoDevePermitirRendaZero() {
+        // Act & Assert
         // Garantir que o construtor rejeite renda zero
         assertThrows(IllegalArgumentException.class,
                 () -> new SolicitacaoCredito(BigDecimal.ZERO, new BigDecimal("3000"), 5));
@@ -62,6 +67,7 @@ class SolicitacaoCreditoTest {
 
     @Test
     void naoDevePermitirRendaNula() {
+        // Act & Assert
         // Garantir que o construtor rejeite renda nula
         assertThrows(IllegalArgumentException.class,
                 () -> new SolicitacaoCredito(
@@ -71,6 +77,7 @@ class SolicitacaoCreditoTest {
 
     @Test
     void naoDevePermitirValorSolicitadoNulo() {
+        // Act & Assert
         // Garantir que o construtor rejeite valor solicitado nulo
         assertThrows(IllegalArgumentException.class,
                 () -> new SolicitacaoCredito(
@@ -80,6 +87,7 @@ class SolicitacaoCreditoTest {
 
     @Test
     void naoDevePermitirRendaNegativa() {
+        // Act & Assert
         // Garantir que o construtor rejeite valores negativos (renda negativa)
         assertThrows(IllegalArgumentException.class,
                 () -> new SolicitacaoCredito(
@@ -110,9 +118,11 @@ class SolicitacaoCreditoTest {
             BigDecimal valorSolicitado,
             Integer prazoMeses) {
 
-        // Partir de uma solicitação válida e tentar atualizá-la com dados inválidos
+        // Arrange
         SolicitacaoCredito solicitacao = criarSolicitacao();
 
+        // Act & Assert
+        // Rejeitar os dados inválidos tanto na criação quanto na atualização
         assertThrows(IllegalArgumentException.class,
                 () -> new SolicitacaoCredito(
                         rendaMensal,
@@ -130,18 +140,19 @@ class SolicitacaoCreditoTest {
 
     @Test
     void deveAtualizarDadosValidos() {
-        // Criar uma solicitação inicial válida
+        // Arrange
         SolicitacaoCredito solicitacao = new SolicitacaoCredito(
                 new BigDecimal("3000"),
                 new BigDecimal("6000"),
                 5
         );
 
-        // Atualizar a solicitação com novos dados válidos
+        // Act
         solicitacao.atualizarDados(new BigDecimal("12000"),
                 new BigDecimal("9000"),
                 7);
 
+        // Assert
         // Verificar se os novos dados substituíram os anteriores
         assertEquals(new BigDecimal("12000"), solicitacao.getRendaMensal());
         assertEquals(new BigDecimal("9000"), solicitacao.getValorSolicitado());
@@ -151,8 +162,10 @@ class SolicitacaoCreditoTest {
 
     @Test
     void naoDeveAtualizarDadosParcialmenteComRendaNegativa() {
+        // Arrange
         SolicitacaoCredito solicitacao = criarSolicitacao();
 
+        // Act & Assert
         // Rejeitar a renda negativa mesmo quando os demais campos forem omitidos
         assertThrows(IllegalArgumentException.class,
                 () -> solicitacao.atualizarDadosParcialmente(new BigDecimal("-3000"), null, null));
@@ -182,11 +195,14 @@ class SolicitacaoCreditoTest {
             BigDecimal valorEsperado,
             Integer prazoEsperado) {
 
+        // Arrange
         SolicitacaoCredito solicitacao = criarSolicitacao();
 
+        // Act
         solicitacao.atualizarDadosParcialmente(
                 rendaMensal, valorSolicitado, prazoMeses);
 
+        // Assert
         assertEquals(rendaEsperada, solicitacao.getRendaMensal());
         assertEquals(valorEsperado, solicitacao.getValorSolicitado());
         assertEquals(prazoEsperado, solicitacao.getPrazoMeses());
