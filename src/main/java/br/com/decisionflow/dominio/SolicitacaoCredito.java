@@ -1,8 +1,6 @@
 package br.com.decisionflow.dominio;
 
 import jakarta.persistence.*;
-import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Positive;
 
 import java.math.BigDecimal;
 
@@ -14,17 +12,9 @@ public class SolicitacaoCredito {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @NotNull(message = "Renda deve ter valor positivo")
-    @Positive
     private BigDecimal rendaMensal;
-
-    @NotNull(message = "Valor solicitado deve ter valor positivo")
-    @Positive
     private BigDecimal valorSolicitado;
-
-    @NotNull(message = "Prazo em meses deve ter valor positivo")
-    @Positive
-    private int prazoMeses;
+    private Integer prazoMeses;
 
     @OneToOne(mappedBy = "solicitacaoCredito", cascade = CascadeType.REMOVE)
     private ResultadoAnalise resultadoAnalise;
@@ -33,7 +23,10 @@ public class SolicitacaoCredito {
     public SolicitacaoCredito() {
     }
 
-    public SolicitacaoCredito(BigDecimal rendaMensal, BigDecimal valorSolicitado, int prazoMeses){
+    public SolicitacaoCredito(BigDecimal rendaMensal, BigDecimal valorSolicitado, Integer prazoMeses){
+
+        validarDados(rendaMensal, valorSolicitado, prazoMeses);
+
         // Preencher renda, valor solicitado e prazo
         this.rendaMensal = rendaMensal;
         this.valorSolicitado = valorSolicitado;
@@ -53,7 +46,7 @@ public class SolicitacaoCredito {
         return valorSolicitado;
     }
 
-    public int getPrazoMeses() {
+    public Integer getPrazoMeses() {
         return prazoMeses;
     }
 
@@ -62,7 +55,9 @@ public class SolicitacaoCredito {
     public void atualizarDados(
             BigDecimal rendaMensal,
             BigDecimal valorSolicitado,
-            int prazoMeses) {
+            Integer prazoMeses) {
+
+        validarDados(rendaMensal, valorSolicitado, prazoMeses);
 
         // Preencher renda, valor solicitado e prazo
         this.rendaMensal = rendaMensal;
@@ -75,7 +70,7 @@ public class SolicitacaoCredito {
             BigDecimal valorSolicitado,
             Integer prazoMeses) {
 
-        // Manter os valores atuais dos campos que não foram informados
+        // Substituir os nulos pelos valores atuais antes de validar o conjunto completo.
         atualizarDados(
                 rendaMensal != null ? rendaMensal : this.rendaMensal,
                 valorSolicitado != null ? valorSolicitado : this.valorSolicitado,
@@ -97,5 +92,13 @@ public class SolicitacaoCredito {
                 ", valorSolicitado = " + valorSolicitado +
                 ", prazoMeses = " + prazoMeses +
                 '}';
+    }
+
+    private void validarDados(BigDecimal renda, BigDecimal valorSolicitado, Integer prazoMeses) {
+        if (renda == null  || renda.compareTo(BigDecimal.ZERO) <= 0 ||
+            valorSolicitado == null || valorSolicitado.compareTo(BigDecimal.ZERO) <=0 ||
+                prazoMeses == null || prazoMeses <= 0) {
+            throw new IllegalArgumentException("Argumentos inválidos");
+        }
     }
 }

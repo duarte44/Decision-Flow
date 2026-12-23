@@ -30,7 +30,7 @@ public class SolicitacaoService {
 
     @Transactional
     public ResultadoResponseDTO processarSolicitacao(SolicitacaoRequestDTO solicitacaoCreditoDTO) {
-        // Criar e salvar a solicitação com os dados recebidos
+        // A transação evita que uma falha na análise deixe uma solicitação sem resultado.
         SolicitacaoCredito solicitacaoSalva =
                 solicitacaoRepository.save(converteSolicitacaoDeDTO(solicitacaoCreditoDTO));
 
@@ -42,7 +42,7 @@ public class SolicitacaoService {
         ResultadoAnalise resultadoSalvo =
                 resultadoRepository.save(resultado);
 
-        // Vincular o resultado à solicitação
+        // O resultado já contém a chave estrangeira. Aqui sincronizamos o outro lado da relação em memória.
         solicitacaoSalva.vincularResultado(resultadoSalvo);
 
         // Retornar o resultado no formato de resposta da API
@@ -122,12 +122,12 @@ public class SolicitacaoService {
         ResultadoAnalise resultado =
                 motorDeDecisao.analise(solicitacaoCredito);
 
-        // Buscar o resultado existente pelo ID da solicitação
+        // Cada solicitação admite um único resultado. A reanálise preserva o ID desse registro.
         var resultadoAntigo = resultadoRepository.buscaPorId(solicitacaoCredito.getId())
                 .orElseThrow(() -> new SolicitacaoNaoEncontradaException(
                         "Solicitação não encontrada"));
 
-        // Atualizar status e justificativa do resultado existente na transação
+        // O JPA detecta as alterações na entidade gerenciada e as grava ao concluir a transação.
         resultadoAntigo.atualizarResultado(resultado.getStatus(), resultado.getJustificativa());
 
         // Retornar o resultado no formato de resposta da API
