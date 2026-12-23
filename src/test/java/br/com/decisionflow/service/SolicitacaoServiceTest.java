@@ -49,9 +49,6 @@ class SolicitacaoServiceTest {
     @Mock
     private MotorDeDecisao motorDeDecisao;
 
-    @Mock
-    private SolicitacaoCredito solicitacaoCredito;
-
     @Test
     void deveLancarExcecaoQuandoSolicitacaoNaoExiste() {
         // Arrange
