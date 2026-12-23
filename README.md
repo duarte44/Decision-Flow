@@ -18,7 +18,7 @@ O projeto usa **Java 21**, **Spring Boot 4.2.0**, conforme declarado no `pom.xml
 | Injeção de dependências | O Spring fornece os serviços e repositórios pelos construtores. `@Service` identifica as classes de serviço gerenciadas pelo framework. |
 | Spring Data JPA | Os repositórios estendem `JpaRepository`, que fornece operações como `save`, `findById`, `findAll` e `delete`. Consultas com `@Query` e `@Param` buscam o resultado pelo ID da solicitação e combinam filtros opcionais de status e renda mínima com paginação. |
 | JPA e Hibernate | `@Entity`, `@Table`, `@Id` e `@GeneratedValue` mapeiam as entidades para o banco. `@OneToOne` representa a relação entre solicitação e resultado. |
-| Transações | `@Transactional`, do Jakarta Transactions, delimita as operações de criação, atualização e exclusão no serviço. O gerenciamento transacional do Spring integra essas operações à persistência. |
+| Transações | `@Transactional`, do Spring (`org.springframework.transaction.annotation`), delimita as operações do serviço. Criação, atualização e exclusão usam transações de escrita; a listagem e a consulta por ID usam `@Transactional(readOnly = true)`. |
 | Spring Boot Validation | `@Valid` aciona a validação dos DTOs recebidos. `@NotNull` exige os campos obrigatórios e `@Positive` exige valores maiores que zero. No parâmetro `rendaMinima`, `@PositiveOrZero` aceita zero e valores positivos. |
 | Exceções globais | `@RestControllerAdvice` e `@ExceptionHandler` centralizam as respostas para solicitações não encontradas, erros de validação e argumentos inválidos. `ResponseEntity` define o status HTTP e o corpo da resposta. |
 | PostgreSQL | Armazena solicitações e resultados por meio do driver JDBC declarado no projeto. |
@@ -58,6 +58,8 @@ A versão anterior de console, com exemplos em `Main`, foi preservada na tag [`v
 Na atualização, o serviço busca a solicitação, altera seus dados e chama novamente o motor. Em seguida, atualiza o status e a justificativa do resultado já armazenado. **A reanálise não cria um histórico de resultados:** mantém o registro existente.
 
 As entidades carregadas durante a transação são gerenciadas pelo JPA. Por isso, as alterações feitas nelas são persistidas ao concluir a transação, sem uma nova chamada explícita a `save` nos métodos de atualização.
+
+Nas consultas, `readOnly = true` indica que a transação serve apenas para leitura. Com isso, o Hibernate dispensa a verificação de alterações nas entidades carregadas e não as grava automaticamente ao concluir a transação.
 
 ### Persistência e relacionamento
 
