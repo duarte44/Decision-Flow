@@ -13,7 +13,7 @@ O projeto usa **Java 21**, **Spring Boot 4.2.0**, conforme declarado no `pom.xml
 | Recurso | Como é usado no projeto |
 | --- | --- |
 | Spring Boot | `@SpringBootApplication` define a classe de inicialização e habilita a configuração automática e a descoberta dos componentes. |
-| Spring Web MVC | `@RestController` expõe a API. `@RequestMapping` define a rota base e as anotações `@PostMapping`, `@GetMapping`, `@PutMapping`, `@PatchMapping` e `@DeleteMapping` associam os métodos às operações HTTP. |
+| Spring Web MVC | `@RestController` expõe a API. `@RequestMapping` define a rota base e as anotações `@PostMapping`, `@GetMapping`, `@PutMapping`, `@PatchMapping` e `@DeleteMapping` associam os métodos às operações HTTP. Na criação, `ResponseEntity.created` define o status `201` e o cabeçalho `Location`, com a URL montada por `UriComponentsBuilder`. |
 | Recebimento de dados | `@RequestBody` recebe o JSON como um DTO e `@PathVariable` recebe o ID informado na URL. |
 | Injeção de dependências | O Spring fornece os serviços e repositórios pelos construtores. `@Service` identifica as classes de serviço gerenciadas pelo framework. |
 | Spring Data JPA | Os repositórios estendem `JpaRepository`, que fornece operações como `save`, `findById`, `findAll` e `delete`. Consultas com `@Query` e `@Param` buscam o resultado pelo ID da solicitação e combinam filtros opcionais de status e renda mínima com paginação. |
@@ -53,7 +53,7 @@ A versão anterior de console, com exemplos em `Main`, foi preservada na tag [`v
 2. O serviço converte os dados em uma `SolicitacaoCredito` e salva a solicitação.
 3. O motor calcula a parcela e determina o status e a justificativa.
 4. O serviço salva o `ResultadoAnalise` e o vincula à solicitação.
-5. A API devolve um `ResultadoResponseDTO` com os IDs, o status e a justificativa.
+5. A API responde com `201 Created`, o endereço da solicitação no cabeçalho `Location` e um `ResultadoResponseDTO` com os IDs, o status e a justificativa.
 
 Na atualização, o serviço busca a solicitação, altera seus dados e chama novamente o motor. Em seguida, atualiza o status e a justificativa do resultado já armazenado. **A reanálise não cria um histórico de resultados:** mantém o registro existente.
 
@@ -119,7 +119,7 @@ O `{id}` das rotas é sempre o **ID da solicitação**. Na resposta, `id` é o I
 
 | Método | Rota | Operação | Resposta de sucesso |
 | --- | --- | --- | --- |
-| `POST` | `/solicitacoes` | Criar e analisar uma solicitação. | `200 OK` com o resultado. |
+| `POST` | `/solicitacoes` | Criar e analisar uma solicitação. | `201 Created` com o resultado e o cabeçalho `Location`. |
 | `GET` | `/solicitacoes` | Listar os resultados com paginação e filtros opcionais de status e renda mínima. | `200 OK` com os resultados e os dados de paginação. |
 | `GET` | `/solicitacoes/{id}` | Consultar o resultado de uma solicitação. | `200 OK` com o resultado. |
 | `PUT` | `/solicitacoes/{id}` | Substituir todos os dados de entrada e reanalisar. | `200 OK` com o resultado atualizado. |
@@ -221,6 +221,16 @@ Exemplo de resposta, com IDs ilustrativos:
   "justificativa": "Solicitação aprovada"
 }
 ```
+
+O corpo da resposta tem o mesmo formato nas duas operações, mas o status é diferente: o `PUT` retorna `200 OK`, e o `POST` retorna `201 Created` com o endereço da solicitação criada no cabeçalho `Location`:
+
+```http
+HTTP/1.1 201 Created
+Location: http://localhost:8080/solicitacoes/1
+Content-Type: application/json
+```
+
+O endereço usa o ID da solicitação (`idSolicitacao`), não o ID do resultado, e pode ser usado diretamente em `GET /solicitacoes/{id}`.
 
 ### Atualizar parcialmente
 
@@ -363,7 +373,7 @@ Os testes ficam em `src/test/java/br/com/decisionflow`:
 | `dominio/ResultadoAnaliseTest` | Unitário | Criação e atualização do resultado, rejeitando status nulo e justificativa nula ou em branco. |
 | `service/MotorDeDecisaoTest` | Unitário, parametrizado | Status e justificativa de cada regra do motor, incluindo valores nos limites e logo acima deles. |
 | `service/SolicitacaoServiceTest` | Unitário, com Mockito | Criação, consulta, listagem com filtros e paginação, atualização completa e parcial, exclusão e cenários de erro do serviço. |
-| `controller/SolicitacaoControllerTest` | Camada web, com `@WebMvcTest` | Criação válida (`200`), renda zero, ID inválido e renda mínima negativa (`400`), solicitação inexistente (`404`) e exclusão (`204`). |
+| `controller/SolicitacaoControllerTest` | Camada web, com `@WebMvcTest` | Criação válida (`201`), renda zero, ID inválido e renda mínima negativa (`400`), solicitação inexistente (`404`) e exclusão (`204`). |
 | `DecisionflowApplicationTests` | Integração | Carregamento do contexto da aplicação com `@SpringBootTest` e banco H2 em memória. |
 
 Os testes unitários não precisam do Spring nem do banco de dados. Em `SolicitacaoServiceTest`, os repositórios e o motor são mocks.
@@ -390,4 +400,4 @@ Para executar apenas uma classe de teste:
 
 No Linux ou macOS, use `./mvnw test` e `./mvnw test -Dtest=MotorDeDecisaoTest`.
 
-Ainda não há testes automatizados para `PUT`, `PATCH`, listagem e consulta com sucesso na camada web, o tratamento de `IllegalArgumentException` no handler, as consultas dos repositórios e a exclusão em cascata no banco.
+Ainda não há testes automatizados para o cabeçalho `Location` da criação, `PUT`, `PATCH`, listagem e consulta com sucesso na camada web, o tratamento de `IllegalArgumentException` no handler, as consultas dos repositórios e a exclusão em cascata no banco.

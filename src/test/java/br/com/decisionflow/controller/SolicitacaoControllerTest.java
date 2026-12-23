@@ -73,7 +73,7 @@ class SolicitacaoControllerTest {
         var resposta = mockMvc.perform(post("/solicitacoes").content(json).contentType(MediaType.APPLICATION_JSON));
 
         // Assert
-        resposta.andExpect(status().isOk())
+        resposta.andExpect(status().isCreated())
                 .andExpect(jsonPath("$.status").value("APROVADA"))
                 .andExpect(jsonPath("$.idSolicitacao").value(1));
     }
