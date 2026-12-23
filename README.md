@@ -22,6 +22,7 @@ O projeto usa **Java 21**, **Spring Boot 4.2.0**, conforme declarado no `pom.xml
 | Spring Boot Validation | `@Valid` aciona a validação dos DTOs recebidos. `@NotNull` exige os campos obrigatórios e `@Positive` exige valores maiores que zero. No parâmetro `rendaMinima`, `@PositiveOrZero` aceita zero e valores positivos. |
 | Exceções globais | `@RestControllerAdvice` e `@ExceptionHandler` centralizam as respostas para solicitações não encontradas, erros de validação e argumentos inválidos. `ResponseEntity` define o status HTTP e o corpo da resposta. |
 | PostgreSQL | Armazena solicitações e resultados por meio do driver JDBC declarado no projeto. |
+| H2 | Banco em memória, com escopo `test`, usado no teste de contexto no lugar do PostgreSQL. |
 | Spring Boot DevTools | Dependência de apoio ao desenvolvimento, com recursos como reinicialização da aplicação durante alterações. |
 | Testes | JUnit executa os testes unitários e parametrizados, e Mockito simula as dependências do serviço e do controller. `@WebMvcTest` e `MockMvc` testam a camada web, e `@SpringBootTest` verifica o carregamento do contexto da aplicação. |
 
@@ -42,7 +43,7 @@ A aplicação Spring Boot fica em `src/main/java/br/com/decisionflow`.
 | `repository` | Consultar e persistir as entidades com Spring Data JPA. |
 | `exception` | Definir a exceção de solicitação não encontrada, o formato de erro e os tratamentos globais. |
 
-As configurações ficam em `src/main/resources/application.properties`, e os testes em `src/test/java`.
+As configurações da aplicação ficam em `src/main/resources/application.properties`. Os testes ficam em `src/test/java`, com configuração própria em `src/test/resources/application.properties`.
 
 A versão anterior de console, com exemplos em `Main`, foi preservada na tag [`v0-console`](https://github.com/duarte44/Decision-Flow/tree/v0-console), que aponta para o commit `22ca4d6` (`motor de decisao finalizado`). A antiga pasta `src/br/com/decisionflow`, que ficava fora da estrutura padrão de fontes do Maven, foi removida da versão atual. No IntelliJ, importe o projeto pelo `pom.xml` e use `DecisionflowApplication` para executar a API.
 
@@ -85,6 +86,14 @@ As regras são avaliadas nesta ordem, e a primeira decisão encontrada encerra a
 | 1 | `REPROVADA` | Valor solicitado **maior que 6 vezes a renda** OU parcela **maior que 50% da renda**. |
 | 2 | `ANALISE_MANUAL` | Se não houve reprovação, valor solicitado **maior que 4 vezes a renda** OU parcela **maior que 30% da renda**. |
 | 3 | `APROVADA` | Valor solicitado **menor ou igual a 4 vezes a renda** E parcela **menor ou igual a 30% da renda**. |
+
+Cada decisão grava uma justificativa fixa, devolvida no campo `justificativa` da resposta:
+
+| Status | Justificativa |
+| --- | --- |
+| `APROVADA` | `Solicitação aprovada` |
+| `ANALISE_MANUAL` | `Analise Manual` |
+| `REPROVADA` | `Solicitação Negada` |
 
 Basta ultrapassar **um** dos limites de reprovação para reprovar. Para aprovação automática, os **dois** limites de aprovação devem ser atendidos. Um valor exatamente igual ao limite não o ultrapassa.
 
@@ -355,15 +364,17 @@ Os testes ficam em `src/test/java/br/com/decisionflow`:
 | `service/MotorDeDecisaoTest` | Unitário, parametrizado | Status e justificativa de cada regra do motor, incluindo valores nos limites e logo acima deles. |
 | `service/SolicitacaoServiceTest` | Unitário, com Mockito | Criação, consulta, listagem com filtros e paginação, atualização completa e parcial, exclusão e cenários de erro do serviço. |
 | `controller/SolicitacaoControllerTest` | Camada web, com `@WebMvcTest` | Criação válida (`200`), renda zero, ID inválido e renda mínima negativa (`400`), solicitação inexistente (`404`) e exclusão (`204`). |
-| `DecisionflowApplicationTests` | Integração | Carregamento do contexto da aplicação com `@SpringBootTest`. |
+| `DecisionflowApplicationTests` | Integração | Carregamento do contexto da aplicação com `@SpringBootTest` e banco H2 em memória. |
 
 Os testes unitários não precisam do Spring nem do banco de dados. Em `SolicitacaoServiceTest`, os repositórios e o motor são mocks.
 
 `SolicitacaoControllerTest` carrega apenas a camada web do Spring, com o serviço substituído por um mock (`@MockitoBean`). As requisições são simuladas com `MockMvc`, sem iniciar um servidor nem acessar o banco, e passam pela validação e pelo `GlobalExceptionHandler`.
 
-Os testes do serviço e do controller seguem o padrão AAA (*Arrange, Act, Assert*): preparar o cenário, executar a ação e verificar o resultado. Nos testes de exceção do serviço, a execução e a verificação ficam juntas no `assertThrows`.
+Os testes unitários e da camada web seguem o padrão AAA (*Arrange, Act, Assert*): preparar o cenário, executar a ação e verificar o resultado. Nos testes de exceção, a execução e a verificação ficam juntas no `assertThrows`.
 
-`DecisionflowApplicationTests` utiliza a configuração da aplicação, portanto precisa das variáveis de ambiente e do PostgreSQL acessível.
+`DecisionflowApplicationTests` carrega o contexto completo com um banco H2 em memória. Durante os testes, `src/test/resources/application.properties` substitui o arquivo de mesmo nome da aplicação: a conexão usa o H2 em modo de compatibilidade com PostgreSQL (`MODE=PostgreSQL`), e `ddl-auto=create-drop` cria as tabelas ao iniciar o contexto e as remove ao encerrá-lo.
+
+Por isso, **nenhum teste precisa do PostgreSQL nem das variáveis `DB_HOST`, `DB_USER` e `DB_PASSWORD`**. Elas são necessárias apenas para executar a aplicação. O modo de compatibilidade não reproduz todos os comportamentos do PostgreSQL, portanto esses testes não validam a integração com o banco real.
 
 Para executar todos os testes no Windows:
 
@@ -371,12 +382,12 @@ Para executar todos os testes no Windows:
 .\mvnw.cmd test
 ```
 
-Para executar os testes unitários e da camada web, sem banco de dados:
+Para executar apenas uma classe de teste:
 
 ```powershell
-.\mvnw.cmd test "-Dtest=!DecisionflowApplicationTests"
+.\mvnw.cmd test "-Dtest=MotorDeDecisaoTest"
 ```
 
-No Linux ou macOS, use `./mvnw test` e `./mvnw test '-Dtest=!DecisionflowApplicationTests'`.
+No Linux ou macOS, use `./mvnw test` e `./mvnw test -Dtest=MotorDeDecisaoTest`.
 
 Ainda não há testes automatizados para `PUT`, `PATCH`, listagem e consulta com sucesso na camada web, o tratamento de `IllegalArgumentException` no handler, as consultas dos repositórios e a exclusão em cascata no banco.
