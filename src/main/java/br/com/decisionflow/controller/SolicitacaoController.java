@@ -35,9 +35,12 @@ public class SolicitacaoController {
         // Criar a solicitação e retornar o resultado da análise
         ResultadoResponseDTO resultadoSolicitacao = solicitacaoService.processarSolicitacao(solicitacaoCredito);
 
+        // Montar o endereço da solicitação criada para o cabeçalho Location
         URI uri = uriBuilder.path("/solicitacoes/{id}")
                 .buildAndExpand(resultadoSolicitacao.idSolicitacao())
                 .toUri();
+
+        // Responder com HTTP 201, o cabeçalho Location e o resultado da análise
         return ResponseEntity.created(uri).body(resultadoSolicitacao);
     }
 

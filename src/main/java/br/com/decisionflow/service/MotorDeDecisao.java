@@ -8,6 +8,8 @@ import org.springframework.stereotype.Service;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 
+// Aplica as regras de crédito em ordem: reprovação, análise manual e aprovação.
+// As justificativas são devolvidas pela API e estão documentadas no README.
 @Service
 public class MotorDeDecisao {
 

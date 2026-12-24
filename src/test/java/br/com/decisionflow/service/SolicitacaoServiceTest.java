@@ -49,6 +49,7 @@ class SolicitacaoServiceTest {
     @Mock
     private MotorDeDecisao motorDeDecisao;
 
+    // Informar que a solicitação não existe quando a busca não encontra resultado
     @Test
     void deveLancarExcecaoQuandoSolicitacaoNaoExiste() {
         // Arrange
@@ -60,6 +61,7 @@ class SolicitacaoServiceTest {
                 () -> service.buscarPorId(99L));
     }
 
+    // Salvar a solicitação, analisá-la e salvar o resultado devolvido pelo motor
     @Test
     void deveSalvarSolicitacaoEResultado() {
 
@@ -108,6 +110,7 @@ class SolicitacaoServiceTest {
         assertEquals(resultadoAnalise.getJustificativa(), resultado.justificativa());
     }
 
+    // Substituir os dados da solicitação e atualizar o resultado existente com a nova análise
     @Test
     void deveAtualizarSolicitacaoEReanalisarResultado() {
 

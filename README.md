@@ -89,13 +89,15 @@ As regras são avaliadas nesta ordem, e a primeira decisão encontrada encerra a
 | 2 | `ANALISE_MANUAL` | Se não houve reprovação, valor solicitado **maior que 4 vezes a renda** OU parcela **maior que 30% da renda**. |
 | 3 | `APROVADA` | Valor solicitado **menor ou igual a 4 vezes a renda** E parcela **menor ou igual a 30% da renda**. |
 
-Cada decisão grava uma justificativa fixa, devolvida no campo `justificativa` da resposta:
+Cada regra grava uma justificativa fixa, devolvida no campo `justificativa` da resposta. Estes são os únicos valores que o motor gera, com a grafia exata:
 
-| Status | Justificativa |
-| --- | --- |
-| `APROVADA` | `Solicitação aprovada` |
-| `ANALISE_MANUAL` | `Analise Manual` |
-| `REPROVADA` | `Solicitação Negada` |
+| Ordem | Regra | Status | Justificativa |
+| --- | --- | --- | --- |
+| 1 | Algum limite de reprovação ultrapassado | `REPROVADA` | `Solicitação Negada` |
+| 2 | Sem reprovação, mas algum limite de aprovação ultrapassado | `ANALISE_MANUAL` | `Analise Manual` |
+| 3 | Crédito e parcela dentro dos limites de aprovação | `APROVADA` | `Solicitação aprovada` |
+
+A justificativa não informa qual limite foi ultrapassado: crédito e parcela geram o mesmo texto.
 
 Basta ultrapassar **um** dos limites de reprovação para reprovar. Para aprovação automática, os **dois** limites de aprovação devem ser atendidos. Um valor exatamente igual ao limite não o ultrapassa.
 
