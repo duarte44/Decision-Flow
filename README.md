@@ -391,7 +391,7 @@ Os testes ficam em `src/test/java/br/com/decisionflow`:
 | `dominio/ResultadoAnaliseTest` | Unitário | Criação e atualização do resultado, rejeitando status nulo e justificativa nula ou em branco. |
 | `service/MotorDeDecisaoTest` | Unitário, parametrizado | Status e justificativa de cada regra do motor, incluindo valores nos limites e logo acima deles. |
 | `service/SolicitacaoServiceTest` | Unitário, com Mockito | Criação, consulta, listagem com filtros e paginação, atualização completa e parcial, exclusão e cenários de erro do serviço. |
-| `controller/SolicitacaoControllerTest` | Camada web, com `@WebMvcTest` | Criação válida (`201`), renda zero, ID inválido, renda mínima negativa e corpo inválido (`400`), solicitação inexistente (`404`), erro inesperado (`500`) e exclusão (`204`). |
+| `controller/SolicitacaoControllerTest` | Camada web, com `@WebMvcTest` | Criação válida (`201`) com o cabeçalho `Location`, renda zero, ID inválido, renda mínima negativa e corpo inválido (`400`), solicitação e rota inexistentes (`404`), erro inesperado (`500`) e exclusão (`204`). |
 | `DecisionflowApplicationTests` | Integração | Carregamento do contexto da aplicação com `@SpringBootTest` e banco H2 em memória. |
 
 Os testes unitários não precisam do Spring nem do banco de dados. Em `SolicitacaoServiceTest`, os repositórios e o motor são mocks.
@@ -418,4 +418,4 @@ Para executar apenas uma classe de teste:
 
 No Linux ou macOS, use `./mvnw test` e `./mvnw test -Dtest=MotorDeDecisaoTest`.
 
-Ainda não há testes automatizados para o cabeçalho `Location` da criação, os erros `404` de rota inexistente, `405` e `415`, `PUT`, `PATCH`, listagem e consulta com sucesso na camada web, o tratamento de `IllegalArgumentException` no handler, as consultas dos repositórios e a exclusão em cascata no banco.
+Ainda não há testes automatizados para os erros `405` e `415`, `PUT`, `PATCH`, listagem e consulta com sucesso na camada web, o tratamento de `IllegalArgumentException` no handler, as consultas dos repositórios e a exclusão em cascata no banco.
