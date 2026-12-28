@@ -6,6 +6,25 @@ A aplicação permite criar, consultar, atualizar e excluir solicitações, arma
 
 Este projeto tem finalidade de estudo. Os critérios de crédito são fictícios e não representam políticas reais de concessão de crédito. O status `ANALISE_MANUAL` apenas classifica o pedido; não há um fluxo implementado para um analista aprovar ou reprovar manualmente.
 
+## Documentação da API
+
+A documentação interativa é gerada pelo springdoc-openapi a partir do código e exibida no Swagger UI. Ela mostra:
+
+- os endpoints, com os parâmetros e filtros aceitos;
+- os status de resposta de cada operação, com o modelo de sucesso e o de erro (`ErroResponseDTO`);
+- os modelos de dados, com exemplos que já preenchem o corpo das requisições.
+
+![Swagger UI da DecisionFlow API, com os endpoints de solicitações e os modelos de dados](docs/img/swagger.png)
+
+Com a [aplicação em execução](#como-executar), acesse:
+
+- **Swagger UI:** [http://localhost:8080/swagger-ui.html](http://localhost:8080/swagger-ui.html)
+- **Especificação OpenAPI em JSON:** [http://localhost:8080/v3/api-docs](http://localhost:8080/v3/api-docs)
+
+No Swagger UI, o botão **Try it out** envia requisições reais à aplicação: criar, atualizar ou excluir por ali altera os dados do banco configurado.
+
+As regras de cada operação, com exemplos de requisição e resposta, estão em [Endpoints da API](#endpoints-da-api).
+
 ## Tecnologias e recursos utilizados
 
 O projeto usa **Java 21**, **Spring Boot 4.2.0**, conforme declarado no `pom.xml`, e **Maven** para gerenciar dependências e executar a aplicação.
@@ -21,6 +40,7 @@ O projeto usa **Java 21**, **Spring Boot 4.2.0**, conforme declarado no `pom.xml
 | Transações | `@Transactional`, do Spring (`org.springframework.transaction.annotation`), delimita as operações do serviço. Criação, atualização e exclusão usam transações de escrita; a listagem e a consulta por ID usam `@Transactional(readOnly = true)`. |
 | Spring Boot Validation | `@Valid` aciona a validação dos DTOs recebidos. `@NotNull` exige os campos obrigatórios e `@Positive` exige valores maiores que zero. No parâmetro `rendaMinima`, `@PositiveOrZero` aceita zero e valores positivos. |
 | Exceções globais | `@RestControllerAdvice` e `@ExceptionHandler` centralizam as respostas para solicitações não encontradas, erros de validação, corpo inválido, argumentos inválidos e erros inesperados. `ResponseEntity` define o status HTTP e o corpo da resposta. |
+| springdoc-openapi | Gera a especificação OpenAPI e o Swagger UI. `@Tag`, `@Operation` e `@ApiResponses` descrevem os endpoints, `@Parameter` e `@ParameterObject` descrevem os parâmetros, e `@Schema` define a descrição e os exemplos dos campos. Em `@ApiResponse`, `@Content` indica o `ErroResponseDTO` como modelo das respostas de erro. Essas anotações só documentam: não alteram o comportamento da API. |
 | PostgreSQL | Armazena solicitações e resultados por meio do driver JDBC declarado no projeto. |
 | H2 | Banco em memória, com escopo `test`, usado no teste de contexto no lugar do PostgreSQL. |
 | Spring Boot DevTools | Dependência de apoio ao desenvolvimento, com recursos como reinicialização da aplicação durante alterações. |
@@ -35,7 +55,8 @@ A aplicação Spring Boot fica em `src/main/java/br/com/decisionflow`.
 | Pacote ou classe | Responsabilidade |
 | --- | --- |
 | `DecisionflowApplication` | Iniciar a aplicação Spring Boot. |
-| `controller/SolicitacaoController` | Receber requisições HTTP, validar a entrada e encaminhar as operações ao serviço. |
+| `config/OpenApiConfig` | Definir o título, a versão e a descrição exibidos no Swagger. |
+| `controller/SolicitacaoController` | Receber requisições HTTP, validar a entrada, encaminhar as operações ao serviço e descrever os endpoints para o Swagger. |
 | `service/SolicitacaoService` | Coordenar persistência, análise, reanálise e conversão dos dados em DTOs. |
 | `service/MotorDeDecisao` | Calcular a parcela e aplicar as regras de crédito. |
 | `dominio` | Representar a solicitação, o resultado da análise e os status possíveis. |
@@ -366,7 +387,7 @@ export DB_PASSWORD='sua_senha'
 
 No IntelliJ IDEA, importe o `pom.xml`, selecione o JDK 21 e configure essas mesmas variáveis na configuração de execução de `DecisionflowApplication`.
 
-O projeto configura `spring.jpa.hibernate.ddl-auto=update` para atualizar a estrutura das tabelas e `spring.jpa.show-sql=true`, com `hibernate.format_sql=true`, para exibir o SQL formatado. `server.error.include-stacktrace=never` evita expor o stack trace nas respostas de erro. O banco precisa existir antes da inicialização.
+O projeto configura `spring.jpa.hibernate.ddl-auto=update` para atualizar a estrutura das tabelas e `spring.jpa.show-sql=true`, com `hibernate.format_sql=true`, para exibir o SQL formatado. `server.error.include-stacktrace=never` evita expor o stack trace nas respostas de erro. `springdoc.swagger-ui.operations-sorter=method` agrupa os endpoints por método HTTP no Swagger UI. O banco precisa existir antes da inicialização.
 
 ### Testar uma requisição no PowerShell
 
@@ -422,4 +443,4 @@ Para executar apenas uma classe de teste:
 
 No Linux ou macOS, use `./mvnw test` e `./mvnw test -Dtest=MotorDeDecisaoTest`.
 
-Ainda não há testes automatizados para os erros `405` e `415`, `PUT`, `PATCH`, listagem e consulta com sucesso na camada web, o tratamento de `IllegalArgumentException` no handler, as consultas dos repositórios e a exclusão em cascata no banco.
+Ainda não há testes automatizados para a documentação do Swagger, os erros `405` e `415`, `PUT`, `PATCH`, listagem e consulta com sucesso na camada web, o tratamento de `IllegalArgumentException` no handler, as consultas dos repositórios e a exclusão em cascata no banco.
