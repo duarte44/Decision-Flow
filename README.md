@@ -81,23 +81,27 @@ parcela mensal = valor solicitado / prazo em meses
 
 A divisão usa duas casas decimais e `RoundingMode.HALF_UP`: arredonda para o centavo mais próximo e, em caso de empate, para cima. As comparações usam essa parcela já arredondada.
 
-As regras são avaliadas nesta ordem, e a primeira decisão encontrada encerra a análise:
+As decisões são avaliadas nesta ordem, e a primeira encontrada encerra a análise:
 
-| Ordem | Decisão | Condição |
-| --- | --- | --- |
-| 1 | `REPROVADA` | Valor solicitado **maior que 6 vezes a renda** OU parcela **maior que 50% da renda**. |
-| 2 | `ANALISE_MANUAL` | Se não houve reprovação, valor solicitado **maior que 4 vezes a renda** OU parcela **maior que 30% da renda**. |
-| 3 | `APROVADA` | Valor solicitado **menor ou igual a 4 vezes a renda** E parcela **menor ou igual a 30% da renda**. |
+| Decisão | Condição |
+| --- | --- |
+| `REPROVADA` | Valor solicitado **maior que 6 vezes a renda** OU parcela **maior que 50% da renda**. |
+| `ANALISE_MANUAL` | Se não houve reprovação, valor solicitado **maior que 4 vezes a renda** OU parcela **maior que 30% da renda**. |
+| `APROVADA` | Valor solicitado **menor ou igual a 4 vezes a renda** E parcela **menor ou igual a 30% da renda**. |
 
-Cada regra grava uma justificativa fixa, devolvida no campo `justificativa` da resposta. Estes são os únicos valores que o motor gera, com a grafia exata:
+Na reprovação e na análise manual, o crédito e a parcela são verificados separadamente, nessa ordem. Isso resulta em cinco regras, cada uma com uma justificativa fixa, devolvida no campo `justificativa` da resposta. Estes são os únicos valores que o motor gera, com a grafia exata:
 
 | Ordem | Regra | Status | Justificativa |
 | --- | --- | --- | --- |
-| 1 | Algum limite de reprovação ultrapassado | `REPROVADA` | `Solicitação Negada` |
-| 2 | Sem reprovação, mas algum limite de aprovação ultrapassado | `ANALISE_MANUAL` | `Analise Manual` |
-| 3 | Crédito e parcela dentro dos limites de aprovação | `APROVADA` | `Solicitação aprovada` |
+| 1 | Valor solicitado maior que 6 vezes a renda | `REPROVADA` | `Valor solicitado acima de 6 vezes a renda` |
+| 2 | Parcela maior que 50% da renda | `REPROVADA` | `Parcela acima de 50% da renda` |
+| 3 | Valor solicitado maior que 4 vezes a renda | `ANALISE_MANUAL` | `Valor solicitado acima de 4 vezes a renda` |
+| 4 | Parcela maior que 30% da renda | `ANALISE_MANUAL` | `Parcela acima de 30% da renda` |
+| 5 | Crédito e parcela dentro dos limites de aprovação | `APROVADA` | `Solicitação aprovada` |
 
-A justificativa não informa qual limite foi ultrapassado: crédito e parcela geram o mesmo texto.
+A justificativa informa apenas a **primeira** regra atendida. Se o crédito e a parcela ultrapassarem limites da mesma decisão, o texto cita somente o crédito.
+
+Resultados gravados por versões anteriores mantêm o texto antigo até a solicitação ser reanalisada por `PUT` ou `PATCH`. Por isso, as consultas ainda podem devolver `Solicitação Negada` (`REPROVADA`) e `Analise Manual` (`ANALISE_MANUAL`).
 
 Basta ultrapassar **um** dos limites de reprovação para reprovar. Para aprovação automática, os **dois** limites de aprovação devem ser atendidos. Um valor exatamente igual ao limite não o ultrapassa.
 
