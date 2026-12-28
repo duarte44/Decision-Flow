@@ -12,9 +12,12 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.util.UriComponentsBuilder;
 
 import java.math.BigDecimal;
+import java.net.URI;
 
 @RestController
 @RequestMapping("/solicitacoes")
@@ -24,12 +27,23 @@ public class SolicitacaoController {
     public SolicitacaoController(SolicitacaoService solicitacaoService) {
         this.solicitacaoService = solicitacaoService;
     }
-
     @PostMapping
-    public ResultadoResponseDTO processarSolicitacao(@Valid @RequestBody SolicitacaoRequestDTO solicitacaoCredito) {
+    public ResponseEntity<ResultadoResponseDTO> processarSolicitacao(
+            @Valid @RequestBody SolicitacaoRequestDTO solicitacaoCredito,
+            UriComponentsBuilder uriBuilder) {
+
         // Criar a solicitação e retornar o resultado da análise
-        return solicitacaoService.processarSolicitacao(solicitacaoCredito);
+        ResultadoResponseDTO resultadoSolicitacao = solicitacaoService.processarSolicitacao(solicitacaoCredito);
+
+        // Montar o endereço da solicitação criada para o cabeçalho Location
+        URI uri = uriBuilder.path("/solicitacoes/{id}")
+                .buildAndExpand(resultadoSolicitacao.idSolicitacao())
+                .toUri();
+
+        // Responder com HTTP 201, o cabeçalho Location e o resultado da análise
+        return ResponseEntity.created(uri).body(resultadoSolicitacao);
     }
+
 
     @GetMapping
     public PaginacaoResponseDTO<ResultadoResponseDTO> listResultados(

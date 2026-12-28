@@ -17,6 +17,7 @@ public class ResultadoAnalise {
     @Column(nullable = false)
     private String justificativa;
 
+    // Lado dono da relação: unique garante um único resultado por solicitação
     @OneToOne
     @JoinColumn(name = "solicitacao_id", nullable = false, unique = true)
     private SolicitacaoCredito solicitacaoCredito;

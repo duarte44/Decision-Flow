@@ -16,6 +16,7 @@ public class SolicitacaoCredito {
     private BigDecimal valorSolicitado;
     private Integer prazoMeses;
 
+    // Lado inverso da relação: a chave estrangeira fica em ResultadoAnalise, e a exclusão remove também o resultado
     @OneToOne(mappedBy = "solicitacaoCredito", cascade = CascadeType.REMOVE)
     private ResultadoAnalise resultadoAnalise;
 
@@ -25,6 +26,7 @@ public class SolicitacaoCredito {
 
     public SolicitacaoCredito(BigDecimal rendaMensal, BigDecimal valorSolicitado, Integer prazoMeses){
 
+        // Validar os dados antes de preencher a solicitação
         validarDados(rendaMensal, valorSolicitado, prazoMeses);
 
         // Preencher renda, valor solicitado e prazo
@@ -57,6 +59,7 @@ public class SolicitacaoCredito {
             BigDecimal valorSolicitado,
             Integer prazoMeses) {
 
+        // Validar antes de alterar, para preservar os dados atuais se algum valor for inválido
         validarDados(rendaMensal, valorSolicitado, prazoMeses);
 
         // Preencher renda, valor solicitado e prazo
@@ -95,6 +98,7 @@ public class SolicitacaoCredito {
     }
 
     private void validarDados(BigDecimal renda, BigDecimal valorSolicitado, Integer prazoMeses) {
+        // Rejeitar renda, valor solicitado ou prazo nulo, zerado ou negativo
         if (renda == null  || renda.compareTo(BigDecimal.ZERO) <= 0 ||
             valorSolicitado == null || valorSolicitado.compareTo(BigDecimal.ZERO) <=0 ||
                 prazoMeses == null || prazoMeses <= 0) {

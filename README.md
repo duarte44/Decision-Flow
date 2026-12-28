@@ -13,14 +13,14 @@ O projeto usa **Java 21**, **Spring Boot 4.2.0**, conforme declarado no `pom.xml
 | Recurso | Como é usado no projeto |
 | --- | --- |
 | Spring Boot | `@SpringBootApplication` define a classe de inicialização e habilita a configuração automática e a descoberta dos componentes. |
-| Spring Web MVC | `@RestController` expõe a API. `@RequestMapping` define a rota base e as anotações `@PostMapping`, `@GetMapping`, `@PutMapping`, `@PatchMapping` e `@DeleteMapping` associam os métodos às operações HTTP. |
+| Spring Web MVC | `@RestController` expõe a API. `@RequestMapping` define a rota base e as anotações `@PostMapping`, `@GetMapping`, `@PutMapping`, `@PatchMapping` e `@DeleteMapping` associam os métodos às operações HTTP. Na criação, `ResponseEntity.created` define o status `201` e o cabeçalho `Location`, com a URL montada por `UriComponentsBuilder`. |
 | Recebimento de dados | `@RequestBody` recebe o JSON como um DTO e `@PathVariable` recebe o ID informado na URL. |
 | Injeção de dependências | O Spring fornece os serviços e repositórios pelos construtores. `@Service` identifica as classes de serviço gerenciadas pelo framework. |
 | Spring Data JPA | Os repositórios estendem `JpaRepository`, que fornece operações como `save`, `findById`, `findAll` e `delete`. Consultas com `@Query` e `@Param` buscam o resultado pelo ID da solicitação e combinam filtros opcionais de status e renda mínima com paginação. |
 | JPA e Hibernate | `@Entity`, `@Table`, `@Id` e `@GeneratedValue` mapeiam as entidades para o banco. `@OneToOne` representa a relação entre solicitação e resultado. |
-| Transações | `@Transactional`, do Jakarta Transactions, delimita as operações de criação, atualização e exclusão no serviço. O gerenciamento transacional do Spring integra essas operações à persistência. |
+| Transações | `@Transactional`, do Spring (`org.springframework.transaction.annotation`), delimita as operações do serviço. Criação, atualização e exclusão usam transações de escrita; a listagem e a consulta por ID usam `@Transactional(readOnly = true)`. |
 | Spring Boot Validation | `@Valid` aciona a validação dos DTOs recebidos. `@NotNull` exige os campos obrigatórios e `@Positive` exige valores maiores que zero. No parâmetro `rendaMinima`, `@PositiveOrZero` aceita zero e valores positivos. |
-| Exceções globais | `@RestControllerAdvice` e `@ExceptionHandler` centralizam as respostas para solicitações não encontradas, erros de validação e argumentos inválidos. `ResponseEntity` define o status HTTP e o corpo da resposta. |
+| Exceções globais | `@RestControllerAdvice` e `@ExceptionHandler` centralizam as respostas para solicitações não encontradas, erros de validação, corpo inválido, argumentos inválidos e erros inesperados. `ResponseEntity` define o status HTTP e o corpo da resposta. |
 | PostgreSQL | Armazena solicitações e resultados por meio do driver JDBC declarado no projeto. |
 | H2 | Banco em memória, com escopo `test`, usado no teste de contexto no lugar do PostgreSQL. |
 | Spring Boot DevTools | Dependência de apoio ao desenvolvimento, com recursos como reinicialização da aplicação durante alterações. |
@@ -53,11 +53,13 @@ A versão anterior de console, com exemplos em `Main`, foi preservada na tag [`v
 2. O serviço converte os dados em uma `SolicitacaoCredito` e salva a solicitação.
 3. O motor calcula a parcela e determina o status e a justificativa.
 4. O serviço salva o `ResultadoAnalise` e o vincula à solicitação.
-5. A API devolve um `ResultadoResponseDTO` com os IDs, o status e a justificativa.
+5. A API responde com `201 Created`, o endereço da solicitação no cabeçalho `Location` e um `ResultadoResponseDTO` com os IDs, o status e a justificativa.
 
 Na atualização, o serviço busca a solicitação, altera seus dados e chama novamente o motor. Em seguida, atualiza o status e a justificativa do resultado já armazenado. **A reanálise não cria um histórico de resultados:** mantém o registro existente.
 
 As entidades carregadas durante a transação são gerenciadas pelo JPA. Por isso, as alterações feitas nelas são persistidas ao concluir a transação, sem uma nova chamada explícita a `save` nos métodos de atualização.
+
+Nas consultas, `readOnly = true` indica que a transação serve apenas para leitura. Com isso, o Hibernate dispensa a verificação de alterações nas entidades carregadas e não as grava automaticamente ao concluir a transação.
 
 ### Persistência e relacionamento
 
@@ -79,21 +81,27 @@ parcela mensal = valor solicitado / prazo em meses
 
 A divisão usa duas casas decimais e `RoundingMode.HALF_UP`: arredonda para o centavo mais próximo e, em caso de empate, para cima. As comparações usam essa parcela já arredondada.
 
-As regras são avaliadas nesta ordem, e a primeira decisão encontrada encerra a análise:
+As decisões são avaliadas nesta ordem, e a primeira encontrada encerra a análise:
 
-| Ordem | Decisão | Condição |
-| --- | --- | --- |
-| 1 | `REPROVADA` | Valor solicitado **maior que 6 vezes a renda** OU parcela **maior que 50% da renda**. |
-| 2 | `ANALISE_MANUAL` | Se não houve reprovação, valor solicitado **maior que 4 vezes a renda** OU parcela **maior que 30% da renda**. |
-| 3 | `APROVADA` | Valor solicitado **menor ou igual a 4 vezes a renda** E parcela **menor ou igual a 30% da renda**. |
-
-Cada decisão grava uma justificativa fixa, devolvida no campo `justificativa` da resposta:
-
-| Status | Justificativa |
+| Decisão | Condição |
 | --- | --- |
-| `APROVADA` | `Solicitação aprovada` |
-| `ANALISE_MANUAL` | `Analise Manual` |
-| `REPROVADA` | `Solicitação Negada` |
+| `REPROVADA` | Valor solicitado **maior que 6 vezes a renda** OU parcela **maior que 50% da renda**. |
+| `ANALISE_MANUAL` | Se não houve reprovação, valor solicitado **maior que 4 vezes a renda** OU parcela **maior que 30% da renda**. |
+| `APROVADA` | Valor solicitado **menor ou igual a 4 vezes a renda** E parcela **menor ou igual a 30% da renda**. |
+
+Na reprovação e na análise manual, o crédito e a parcela são verificados separadamente, nessa ordem. Isso resulta em cinco regras, cada uma com uma justificativa fixa, devolvida no campo `justificativa` da resposta. Estes são os únicos valores que o motor gera, com a grafia exata:
+
+| Ordem | Regra | Status | Justificativa |
+| --- | --- | --- | --- |
+| 1 | Valor solicitado maior que 6 vezes a renda | `REPROVADA` | `Valor solicitado acima de 6 vezes a renda` |
+| 2 | Parcela maior que 50% da renda | `REPROVADA` | `Parcela acima de 50% da renda` |
+| 3 | Valor solicitado maior que 4 vezes a renda | `ANALISE_MANUAL` | `Valor solicitado acima de 4 vezes a renda` |
+| 4 | Parcela maior que 30% da renda | `ANALISE_MANUAL` | `Parcela acima de 30% da renda` |
+| 5 | Crédito e parcela dentro dos limites de aprovação | `APROVADA` | `Solicitação aprovada` |
+
+A justificativa informa apenas a **primeira** regra atendida. Se o crédito e a parcela ultrapassarem limites da mesma decisão, o texto cita somente o crédito.
+
+Resultados gravados por versões anteriores mantêm o texto antigo até a solicitação ser reanalisada por `PUT` ou `PATCH`. Por isso, as consultas ainda podem devolver `Solicitação Negada` (`REPROVADA`) e `Analise Manual` (`ANALISE_MANUAL`).
 
 Basta ultrapassar **um** dos limites de reprovação para reprovar. Para aprovação automática, os **dois** limites de aprovação devem ser atendidos. Um valor exatamente igual ao limite não o ultrapassa.
 
@@ -119,7 +127,7 @@ O `{id}` das rotas é sempre o **ID da solicitação**. Na resposta, `id` é o I
 
 | Método | Rota | Operação | Resposta de sucesso |
 | --- | --- | --- | --- |
-| `POST` | `/solicitacoes` | Criar e analisar uma solicitação. | `200 OK` com o resultado. |
+| `POST` | `/solicitacoes` | Criar e analisar uma solicitação. | `201 Created` com o resultado e o cabeçalho `Location`. |
 | `GET` | `/solicitacoes` | Listar os resultados com paginação e filtros opcionais de status e renda mínima. | `200 OK` com os resultados e os dados de paginação. |
 | `GET` | `/solicitacoes/{id}` | Consultar o resultado de uma solicitação. | `200 OK` com o resultado. |
 | `PUT` | `/solicitacoes/{id}` | Substituir todos os dados de entrada e reanalisar. | `200 OK` com o resultado atualizado. |
@@ -222,6 +230,16 @@ Exemplo de resposta, com IDs ilustrativos:
 }
 ```
 
+O corpo da resposta tem o mesmo formato nas duas operações, mas o status é diferente: o `PUT` retorna `200 OK`, e o `POST` retorna `201 Created` com o endereço da solicitação criada no cabeçalho `Location`:
+
+```http
+HTTP/1.1 201 Created
+Location: http://localhost:8080/solicitacoes/1
+Content-Type: application/json
+```
+
+O endereço usa o ID da solicitação (`idSolicitacao`), não o ID do resultado, e pode ser usado diretamente em `GET /solicitacoes/{id}`.
+
 ### Atualizar parcialmente
 
 Em `PATCH /solicitacoes/{id}`, envie apenas os campos que deseja alterar:
@@ -236,7 +254,7 @@ Os campos omitidos ou enviados como `null` mantêm seus valores atuais. Os valor
 
 ## Validação e tratamento global de exceções
 
-O `GlobalExceptionHandler` centraliza cinco tratamentos, evitando repetir a montagem de respostas de erro em cada método do controller:
+O `GlobalExceptionHandler` centraliza sete tratamentos, evitando repetir a montagem de respostas de erro em cada método do controller:
 
 | Exceção | Quando acontece | Resposta |
 | --- | --- | --- |
@@ -245,6 +263,8 @@ O `GlobalExceptionHandler` centraliza cinco tratamentos, evitando repetir a mont
 | `MethodArgumentTypeMismatchException` | Um parâmetro não pode ser convertido para o tipo esperado, como `abc` no lugar de um ID do tipo `Long`. | `400 Bad Request`, com o nome e o valor do parâmetro inválido. |
 | `HandlerMethodValidationException` | Um parâmetro do controller viola uma restrição, como `rendaMinima=-1`. | Para parâmetros de entrada inválidos, `400 Bad Request`, com as mensagens agrupadas por parâmetro. |
 | `IllegalArgumentException` | Um argumento é rejeitado durante a operação, como nas validações internas de `SolicitacaoCredito` e `ResultadoAnalise`. | `400 Bad Request`, com a mensagem da exceção. |
+| `HttpMessageNotReadableException` | O corpo não pode ser lido: está ausente, tem JSON malformado ou traz um valor incompatível com o tipo do campo, como `"abc"` em `rendaMensal`. | `400 Bad Request`, com a mensagem `Corpo da requisição inválido ou mal formatado.` |
+| `Exception` | Ocorre qualquer exceção sem tratamento específico, como uma falha no banco ou um erro do próprio Spring. | Para erros do Spring que implementam `ErrorResponse`, o status da exceção, como `404` (rota inexistente), `405` (método não permitido) ou `415` (`Content-Type` não suportado). Para os demais, `500 Internal Server Error`, com a mensagem genérica `Erro interno no servidor.` |
 
 `@RestControllerAdvice` torna o tratamento compartilhado pelos controllers. Cada `@ExceptionHandler` seleciona o tipo de exceção que trata, e o `ResponseEntity` define o status HTTP e o `ErroResponseDTO` devolvido em JSON.
 
@@ -262,7 +282,7 @@ Exemplo de resposta para `rendaMensal` igual a zero:
 }
 ```
 
-O `timestamp` é preenchido no momento do erro. Quando há mais de uma mensagem para o mesmo campo, elas são unidas por `; `. Nas respostas de solicitação não encontrada, de tipo de argumento incompatível e de argumento inválido, `erros` é um objeto vazio (`{}`).
+O `timestamp` é preenchido no momento do erro. Quando há mais de uma mensagem para o mesmo campo, elas são unidas por `; `. Apenas as respostas de validação (`MethodArgumentNotValidException` e `HandlerMethodValidationException`) preenchem `erros`; nas demais, ele é um objeto vazio (`{}`).
 
 Exemplo de resposta para `GET /solicitacoes/abc`:
 
@@ -294,7 +314,19 @@ Exemplo de resposta para `GET /solicitacoes?rendaMinima=-1`:
 
 O tratamento de validação dos parâmetros preserva o status HTTP fornecido pela exceção e une múltiplas mensagens do mesmo parâmetro por `; `.
 
-O formato acima está implementado para essas cinco exceções. Outras falhas, como JSON malformado ou erros de banco, não possuem tratamento personalizado nesse handler.
+Exemplo de resposta para um erro inesperado:
+
+```json
+{
+  "status": 500,
+  "erro": "Internal Server Error",
+  "mensagem": "Erro interno no servidor.",
+  "timestamp": "2026-12-24T10:00:00",
+  "erros": {}
+}
+```
+
+Nesse caso, os detalhes da exceção são registrados apenas no log da aplicação, sem aparecer na resposta. Nos erros do próprio Spring, `mensagem` repete a descrição do status, como `Method Not Allowed`, e nada é registrado por esse handler. O Spring escolhe o tratamento mais específico para a exceção lançada; o de `Exception` só é usado quando nenhum outro se aplica.
 
 As entidades também validam seus dados: `SolicitacaoCredito` exige renda, valor e prazo maiores que zero, e `ResultadoAnalise` exige status e justificativa preenchida. Nas requisições da API, a validação dos DTOs acontece primeiro; a do domínio protege as entidades mesmo quando são criadas ou alteradas fora do controller.
 
@@ -361,9 +393,9 @@ Os testes ficam em `src/test/java/br/com/decisionflow`:
 | --- | --- | --- |
 | `dominio/SolicitacaoCreditoTest` | Unitário | Criação, atualização completa e atualização parcial da solicitação, com dados válidos e inválidos. |
 | `dominio/ResultadoAnaliseTest` | Unitário | Criação e atualização do resultado, rejeitando status nulo e justificativa nula ou em branco. |
-| `service/MotorDeDecisaoTest` | Unitário, parametrizado | Status e justificativa de cada regra do motor, incluindo valores nos limites e logo acima deles. |
+| `service/MotorDeDecisaoTest` | Unitário, parametrizado | Status e justificativa de cada regra do motor, incluindo valores nos limites, logo acima deles e a prioridade do crédito quando a parcela também ultrapassa o limite. |
 | `service/SolicitacaoServiceTest` | Unitário, com Mockito | Criação, consulta, listagem com filtros e paginação, atualização completa e parcial, exclusão e cenários de erro do serviço. |
-| `controller/SolicitacaoControllerTest` | Camada web, com `@WebMvcTest` | Criação válida (`200`), renda zero, ID inválido e renda mínima negativa (`400`), solicitação inexistente (`404`) e exclusão (`204`). |
+| `controller/SolicitacaoControllerTest` | Camada web, com `@WebMvcTest` | Criação válida (`201`) com o cabeçalho `Location`, renda zero, ID inválido, renda mínima negativa e corpo inválido (`400`), solicitação e rota inexistentes (`404`), erro inesperado (`500`) e exclusão (`204`). |
 | `DecisionflowApplicationTests` | Integração | Carregamento do contexto da aplicação com `@SpringBootTest` e banco H2 em memória. |
 
 Os testes unitários não precisam do Spring nem do banco de dados. Em `SolicitacaoServiceTest`, os repositórios e o motor são mocks.
@@ -390,4 +422,4 @@ Para executar apenas uma classe de teste:
 
 No Linux ou macOS, use `./mvnw test` e `./mvnw test -Dtest=MotorDeDecisaoTest`.
 
-Ainda não há testes automatizados para `PUT`, `PATCH`, listagem e consulta com sucesso na camada web, o tratamento de `IllegalArgumentException` no handler, as consultas dos repositórios e a exclusão em cascata no banco.
+Ainda não há testes automatizados para os erros `405` e `415`, `PUT`, `PATCH`, listagem e consulta com sucesso na camada web, o tratamento de `IllegalArgumentException` no handler, as consultas dos repositórios e a exclusão em cascata no banco.

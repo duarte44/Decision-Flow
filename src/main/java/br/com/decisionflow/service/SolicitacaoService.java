@@ -9,10 +9,10 @@ import br.com.decisionflow.dto.SolicitacaoRequestDTO;
 import br.com.decisionflow.exception.SolicitacaoNaoEncontradaException;
 import br.com.decisionflow.repository.ResultadoRepository;
 import br.com.decisionflow.repository.SolicitacaoRepository;
-import jakarta.transaction.Transactional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 
@@ -49,6 +49,7 @@ public class SolicitacaoService {
         return converteResultadoParaDTO(resultadoSalvo);
     }
 
+    @Transactional(readOnly = true)
     public Page<ResultadoResponseDTO> listarSolicitacoes(Pageable pageable, StatusDecisao statusDecisao, BigDecimal rendaMinima) {
 
         // Aplicar os filtros opcionais de status e renda mínima na mesma consulta paginada
@@ -58,6 +59,7 @@ public class SolicitacaoService {
         return resultados.map(this::converteResultadoParaDTO);
     }
 
+    @Transactional(readOnly = true)
     public ResultadoResponseDTO buscarPorId(Long id) {
         // Buscar o resultado pelo ID da solicitação ou informar que não foi encontrado
         return resultadoRepository.buscaPorId(id)

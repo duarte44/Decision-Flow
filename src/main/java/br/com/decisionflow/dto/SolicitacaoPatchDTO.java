@@ -4,6 +4,7 @@ import jakarta.validation.constraints.Positive;
 
 import java.math.BigDecimal;
 
+// Dados opcionais da atualização parcial; campos nulos ou omitidos mantêm os valores atuais.
 public record SolicitacaoPatchDTO(
         @Positive(message = "A renda mensal deve ser maior que zero")
         BigDecimal rendaMensal,

@@ -176,6 +176,8 @@ class SolicitacaoCreditoTest {
         assertEquals(5, solicitacao.getPrazoMeses());
     }
 
+    // Alterar apenas os campos informados; os nulos mantêm os valores atuais
+    // Cada linha: renda, valor e prazo recebidos, seguidos de renda, valor e prazo esperados
     @ParameterizedTest
     @CsvSource(
             value = {
