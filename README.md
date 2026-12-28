@@ -387,7 +387,7 @@ export DB_PASSWORD='sua_senha'
 
 No IntelliJ IDEA, importe o `pom.xml`, selecione o JDK 21 e configure essas mesmas variáveis na configuração de execução de `DecisionflowApplication`.
 
-O projeto configura `spring.jpa.hibernate.ddl-auto=update` para atualizar a estrutura das tabelas e `spring.jpa.show-sql=true`, com `hibernate.format_sql=true`, para exibir o SQL formatado. `server.error.include-stacktrace=never` evita expor o stack trace nas respostas de erro. O banco precisa existir antes da inicialização.
+O projeto configura `spring.jpa.hibernate.ddl-auto=update` para atualizar a estrutura das tabelas e `spring.jpa.show-sql=true`, com `hibernate.format_sql=true`, para exibir o SQL formatado. `server.error.include-stacktrace=never` evita expor o stack trace nas respostas de erro. `springdoc.swagger-ui.operations-sorter=method` agrupa os endpoints por método HTTP no Swagger UI. O banco precisa existir antes da inicialização.
 
 ### Testar uma requisição no PowerShell
 
