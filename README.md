@@ -393,7 +393,7 @@ Os testes ficam em `src/test/java/br/com/decisionflow`:
 | --- | --- | --- |
 | `dominio/SolicitacaoCreditoTest` | Unitário | Criação, atualização completa e atualização parcial da solicitação, com dados válidos e inválidos. |
 | `dominio/ResultadoAnaliseTest` | Unitário | Criação e atualização do resultado, rejeitando status nulo e justificativa nula ou em branco. |
-| `service/MotorDeDecisaoTest` | Unitário, parametrizado | Status e justificativa de cada regra do motor, incluindo valores nos limites e logo acima deles. |
+| `service/MotorDeDecisaoTest` | Unitário, parametrizado | Status e justificativa de cada regra do motor, incluindo valores nos limites, logo acima deles e a prioridade do crédito quando a parcela também ultrapassa o limite. |
 | `service/SolicitacaoServiceTest` | Unitário, com Mockito | Criação, consulta, listagem com filtros e paginação, atualização completa e parcial, exclusão e cenários de erro do serviço. |
 | `controller/SolicitacaoControllerTest` | Camada web, com `@WebMvcTest` | Criação válida (`201`) com o cabeçalho `Location`, renda zero, ID inválido, renda mínima negativa e corpo inválido (`400`), solicitação e rota inexistentes (`404`), erro inesperado (`500`) e exclusão (`204`). |
 | `DecisionflowApplicationTests` | Integração | Carregamento do contexto da aplicação com `@SpringBootTest` e banco H2 em memória. |

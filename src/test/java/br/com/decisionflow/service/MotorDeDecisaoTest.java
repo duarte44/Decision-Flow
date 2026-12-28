@@ -28,6 +28,8 @@ class MotorDeDecisaoTest {
             "3000, 21000, 24, REPROVADA, Valor solicitado acima de 6 vezes a renda",                             // Crédito acima de 6x a renda
             "1200, 6000, 3, REPROVADA, Parcela acima de 50% da renda",                                           // Parcela acima de 50% da renda
             "3000, 18000.10, 12, REPROVADA, Valor solicitado acima de 6 vezes a renda",                          // Crédito dez centavos acima de 6x a renda
+            "3000, 21000, 6, REPROVADA, Valor solicitado acima de 6 vezes a renda",                              // Crédito e parcela acima da reprovação: a justificativa cita o crédito
+            "3000, 15000, 12, ANALISE_MANUAL, Valor solicitado acima de 4 vezes a renda",                        // Crédito e parcela na faixa manual: a justificativa cita o crédito
 
     })
     void deveDecidirConformeAsRegras(BigDecimal renda, BigDecimal valor, int prazo, StatusDecisao esperado, String justificativa) {

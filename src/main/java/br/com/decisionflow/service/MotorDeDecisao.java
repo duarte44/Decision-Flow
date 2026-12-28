@@ -59,23 +59,19 @@ public class MotorDeDecisao {
         BigDecimal limiteParcelaReprovacao = rendaMensal.multiply(PERCENTUAL_PARCELA_REPROVACAO);
 
         // Regra 1: o valor solicitado passa de 6 vezes a renda
-        if(valorSolicitado.compareTo(limiteCreditoReprovacao) > 0) {
-            ResultadoAnalise resultadoAnaliseNegada = new ResultadoAnalise(
+        if (valorSolicitado.compareTo(limiteCreditoReprovacao) > 0) {
+            return new ResultadoAnalise(
                     StatusDecisao.REPROVADA,
                     "Valor solicitado acima de 6 vezes a renda",
                     solicitacaoCredito);
-
-            return resultadoAnaliseNegada;
         }
 
         // Regra 2: o valor solicitado é aceitável, mas a parcela compromete mais de 50% da renda
-        if(valorParcelaMensal.compareTo(limiteParcelaReprovacao) > 0){
-            ResultadoAnalise resultadoAnaliseNegada = new ResultadoAnalise(
+        if (valorParcelaMensal.compareTo(limiteParcelaReprovacao) > 0) {
+            return new ResultadoAnalise(
                     StatusDecisao.REPROVADA,
                     "Parcela acima de 50% da renda",
                     solicitacaoCredito);
-
-            return resultadoAnaliseNegada;
         }
 
         // ===== Análise manual =====
@@ -86,31 +82,28 @@ public class MotorDeDecisao {
         BigDecimal limiteParcelaAprovacao = rendaMensal.multiply(PERCENTUAL_PARCELA_APROVACAO);
 
         // Regra 3: o valor solicitado passa de 4 vezes a renda, sem passar de 6
-        if(valorSolicitado.compareTo(limiteCreditoAprovacao) > 0){
-            ResultadoAnalise resultadoAnaliseManual = new ResultadoAnalise(
+        if (valorSolicitado.compareTo(limiteCreditoAprovacao) > 0) {
+            return new ResultadoAnalise(
                     StatusDecisao.ANALISE_MANUAL,
                     "Valor solicitado acima de 4 vezes a renda",
                     solicitacaoCredito);
-            return resultadoAnaliseManual;
         }
 
         // Regra 4: o valor solicitado está dentro de 4 vezes a renda, mas a parcela passa de 30%, sem passar de 50%
-        if(valorParcelaMensal.compareTo(limiteParcelaAprovacao) > 0){
-            ResultadoAnalise resultadoAnaliseManual = new ResultadoAnalise(
+        if (valorParcelaMensal.compareTo(limiteParcelaAprovacao) > 0) {
+            return new ResultadoAnalise(
                     StatusDecisao.ANALISE_MANUAL,
                     "Parcela acima de 30% da renda",
                     solicitacaoCredito);
-            return resultadoAnaliseManual;
         }
 
         // ===== Aprovação =====
 
         // Regra 5: nenhum limite foi ultrapassado (até 4 vezes a renda e parcela de até 30%)
-        ResultadoAnalise resultadoAnaliseAprovada = new ResultadoAnalise(
+        return new ResultadoAnalise(
                 StatusDecisao.APROVADA,
                 "Solicitação aprovada",
                 solicitacaoCredito);
-        return resultadoAnaliseAprovada;
     }
 
 }
