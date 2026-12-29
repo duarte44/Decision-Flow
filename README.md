@@ -42,6 +42,7 @@ O projeto usa **Java 21**, **Spring Boot 4.2.0**, conforme declarado no `pom.xml
 | Exceções globais | `@RestControllerAdvice` e `@ExceptionHandler` centralizam as respostas para solicitações não encontradas, erros de validação, corpo inválido, argumentos inválidos e erros inesperados. `ResponseEntity` define o status HTTP e o corpo da resposta. |
 | springdoc-openapi | Gera a especificação OpenAPI e o Swagger UI. `@Tag`, `@Operation` e `@ApiResponses` descrevem os endpoints, `@Parameter` e `@ParameterObject` descrevem os parâmetros, e `@Schema` define a descrição e os exemplos dos campos. Em `@ApiResponse`, `@Content` indica o `ErroResponseDTO` como modelo das respostas de erro. Essas anotações só documentam: não alteram o comportamento da API. |
 | PostgreSQL | Armazena solicitações e resultados por meio do driver JDBC declarado no projeto. |
+| Flyway | Cria e versiona as tabelas do banco com as migrations SQL de `src/main/resources/db/migration`. |
 | H2 | Banco em memória, com escopo `test`, usado no teste de contexto no lugar do PostgreSQL. |
 | Spring Boot DevTools | Dependência de apoio ao desenvolvimento, com recursos como reinicialização da aplicação durante alterações. |
 | Testes | JUnit executa os testes unitários e parametrizados, e Mockito simula as dependências do serviço e do controller. `@WebMvcTest` e `MockMvc` testam a camada web, e `@SpringBootTest` verifica o carregamento do contexto da aplicação. |
@@ -356,7 +357,7 @@ As entidades também validam seus dados: `SolicitacaoCredito` exige renda, valor
 ### Pré-requisitos
 
 - JDK 21 configurado no `JAVA_HOME`.
-- PostgreSQL em execução, com um banco chamado `decisionFlow` e um usuário com acesso a ele.
+- PostgreSQL em execução, com um banco vazio (sem tabelas) chamado `decisionFlow` e um usuário com permissão para criar tabelas nele.
 - Acesso às dependências Maven na primeira execução. O repositório inclui o Maven Wrapper (`mvnw` e `mvnw.cmd`).
 
 A conexão definida em `application.properties` usa:
@@ -387,7 +388,11 @@ export DB_PASSWORD='sua_senha'
 
 No IntelliJ IDEA, importe o `pom.xml`, selecione o JDK 21 e configure essas mesmas variáveis na configuração de execução de `DecisionflowApplication`.
 
-O projeto configura `spring.jpa.hibernate.ddl-auto=update` para atualizar a estrutura das tabelas e `spring.jpa.show-sql=true`, com `hibernate.format_sql=true`, para exibir o SQL formatado. `server.error.include-stacktrace=never` evita expor o stack trace nas respostas de erro. `springdoc.swagger-ui.operations-sorter=method` agrupa os endpoints por método HTTP no Swagger UI. O banco precisa existir antes da inicialização.
+O banco `decisionFlow` precisa existir e estar vazio antes da primeira execução: a aplicação não cria o banco, apenas as tabelas. Ao iniciar, o Flyway executa as migrations de `src/main/resources/db/migration`, começando por `V1__cria_tabelas.sql`, e registra as versões aplicadas na tabela `flyway_schema_history`. Nas execuções seguintes, aplica somente as migrations novas.
+
+Depois das migrations, `spring.jpa.hibernate.ddl-auto=validate` faz o Hibernate conferir se as tabelas correspondem às entidades, sem alterá-las. Se houver divergência, a aplicação não inicia.
+
+`spring.jpa.show-sql=true`, com `hibernate.format_sql=true`, exibe o SQL formatado. `server.error.include-stacktrace=never` evita expor o stack trace nas respostas de erro. `springdoc.swagger-ui.operations-sorter=method` agrupa os endpoints por método HTTP no Swagger UI.
 
 ### Testar uma requisição no PowerShell
 
@@ -425,7 +430,7 @@ Os testes unitários não precisam do Spring nem do banco de dados. Em `Solicita
 
 Os testes unitários e da camada web seguem o padrão AAA (*Arrange, Act, Assert*): preparar o cenário, executar a ação e verificar o resultado. Nos testes de exceção, a execução e a verificação ficam juntas no `assertThrows`.
 
-`DecisionflowApplicationTests` carrega o contexto completo com um banco H2 em memória. Durante os testes, `src/test/resources/application.properties` substitui o arquivo de mesmo nome da aplicação: a conexão usa o H2 em modo de compatibilidade com PostgreSQL (`MODE=PostgreSQL`), e `ddl-auto=create-drop` cria as tabelas ao iniciar o contexto e as remove ao encerrá-lo.
+`DecisionflowApplicationTests` carrega o contexto completo com um banco H2 em memória. Durante os testes, `src/test/resources/application.properties` substitui o arquivo de mesmo nome da aplicação: a conexão usa o H2 em modo de compatibilidade com PostgreSQL (`MODE=PostgreSQL`). O Flyway cria as tabelas com as mesmas migrations da aplicação, e `ddl-auto=validate` confere se elas correspondem às entidades. Se houver divergência, o teste falha.
 
 Por isso, **nenhum teste precisa do PostgreSQL nem das variáveis `DB_HOST`, `DB_USER` e `DB_PASSWORD`**. Elas são necessárias apenas para executar a aplicação. O modo de compatibilidade não reproduz todos os comportamentos do PostgreSQL, portanto esses testes não validam a integração com o banco real.
 
